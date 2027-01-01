@@ -1,0 +1,10 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+    // Tudo fechado por padrão. Cada coleção da mesa ganha a própria regra,
+    // sempre com um teste em testes/firestore.test.ts.
+    match /{tudo=**} {
+      allow read, write: if false;
+    }
+  }
+}
