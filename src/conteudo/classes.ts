@@ -2,6 +2,7 @@ import type { Atributo, Classe, Especie, Nivel, Pericia, PorAtributo } from '../
 
 export interface DadosDaClasse {
   nome: string
+  nomeDela: string
   /** Uma frase para quem nunca jogou escolher. */
   resumo: string
   dadoDeVida: number
@@ -24,6 +25,7 @@ export const ESPACOS: Record<Nivel, [number, number]> = { 1: [2, 0], 2: [3, 0], 
 export const CLASSES: Record<Classe, DadosDaClasse> = {
   guerreiro: {
     nome: 'Guerreiro',
+    nomeDela: 'Guerreira',
     resumo: 'Vai na frente, aguenta pancada e bate forte. O mais simples de jogar.',
     dadoDeVida: 10,
     salvaguardas: ['for', 'con'],
@@ -38,6 +40,7 @@ export const CLASSES: Record<Classe, DadosDaClasse> = {
   },
   ladino: {
     nome: 'Ladino',
+    nomeDela: 'Ladina',
     resumo: 'Esconde-se, abre fechaduras e acerta onde dói. Para quem gosta de ser esperto.',
     dadoDeVida: 8,
     salvaguardas: ['des', 'int'],
@@ -52,6 +55,7 @@ export const CLASSES: Record<Classe, DadosDaClasse> = {
   },
   clerigo: {
     nome: 'Clérigo',
+    nomeDela: 'Clériga',
     resumo: 'Cura os amigos e queima os mortos-vivos com luz sagrada.',
     dadoDeVida: 8,
     salvaguardas: ['sab', 'car'],
@@ -71,6 +75,7 @@ export const CLASSES: Record<Classe, DadosDaClasse> = {
   },
   mago: {
     nome: 'Mago',
+    nomeDela: 'Maga',
     resumo: 'Frágil, mas muda a luta com fogo, gelo e sono. Para quem gosta de ter opções.',
     dadoDeVida: 6,
     salvaguardas: ['int', 'sab'],
@@ -92,6 +97,7 @@ export const CLASSES: Record<Classe, DadosDaClasse> = {
 
 export interface DadosDaEspecie {
   nome: string
+  nomeDela: string
   resumo: string
   pericias: Pericia[]
   pvPorNivel: number
@@ -101,6 +107,7 @@ export interface DadosDaEspecie {
 export const ESPECIES: Record<Especie, DadosDaEspecie> = {
   humano: {
     nome: 'Humano',
+    nomeDela: 'Humana',
     resumo: 'Aprende de tudo um pouco e, uma vez por dia, rola com vantagem quando quiser.',
     pericias: ['persuasao'],
     pvPorNivel: 0,
@@ -108,6 +115,7 @@ export const ESPECIES: Record<Especie, DadosDaEspecie> = {
   },
   elfo: {
     nome: 'Elfo',
+    nomeDela: 'Elfa',
     resumo: 'Sentidos afiados. Enxerga no escuro e nenhuma magia o faz dormir.',
     pericias: ['percepcao'],
     pvPorNivel: 0,
@@ -115,6 +123,7 @@ export const ESPECIES: Record<Especie, DadosDaEspecie> = {
   },
   anao: {
     nome: 'Anão',
+    nomeDela: 'Anã',
     resumo: 'Resistente como pedra. Tem mais vida, e veneno faz pouco efeito.',
     pericias: [],
     pvPorNivel: 1,
@@ -122,6 +131,7 @@ export const ESPECIES: Record<Especie, DadosDaEspecie> = {
   },
   pequenino: {
     nome: 'Pequenino',
+    nomeDela: 'Pequenina',
     resumo: 'Pequeno, corajoso e sortudo. Quando tira 1, rola de novo.',
     pericias: [],
     pvPorNivel: 0,

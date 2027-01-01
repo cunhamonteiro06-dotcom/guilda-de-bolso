@@ -1,5 +1,6 @@
 import type { Monstro } from '../conteudo/monstros'
 import type { Acao, Combate, Combatente, Mapa, Ponto, Resultado, Traco, Turno } from './combate-tipos'
+import { concordar } from './concordancia'
 import { rolarD20, sortear as sorteioReal, type Sorteio } from './dados'
 import { caminhos, chaveDoPonto, distancia, metros, ocupa, ve } from './espaco'
 import { calcularFicha } from './ficha'
@@ -7,7 +8,7 @@ import { gastarAcao, gastarBonus } from './gastos'
 import { lancarMagia } from './magia'
 import { usarHabilidade } from './poderes'
 import {
-  amigoColado, d20De, desmarcar, diz, doTurno, estabilizar, ferir, indefeso, marcar, Recusa, resistir, rolarAcerto, rolarDano, sarar, tem, testarMorte,
+  amigoColado, d20De, desmarcar, diz, doTurno, estabilizar, ferir, indefeso, marcar, morreu, Recusa, resistir, rolarAcerto, rolarDano, sarar, tem, testarMorte,
   type Cena,
 } from './motor'
 import { contar, modificador } from './testes'
@@ -18,7 +19,7 @@ const TRACOS_DE_HEROI: Record<string, Traco> = { 'nao-dorme': 'nao-dorme', sorte
 export function combatenteDoHeroi(id: string, p: Personagem, { x, y }: Ponto): Combatente {
   const f = calcularFicha(p)
   return {
-    id, nome: p.nome, lado: 'herois', tipo: 'humanoide', x, y,
+    id, nome: p.nome, trata: p.trata, lado: 'herois', tipo: 'humanoide', x, y,
     pv: p.pv, pvMax: f.pvMax, morto: false,
     ...(p.pv === 0 && { morte: { sucessos: 0, falhas: 0, estavel: true } }),
     ca: f.ca, nivel: p.nivel, modificadores: f.modificadores, salvaguardas: f.salvaguardas,
@@ -40,7 +41,7 @@ export function combatenteDoMonstro(id: string, m: Monstro, { x, y }: Ponto, nom
   const salvaguardas = { ...mod }
   for (const a of m.treino ?? []) salvaguardas[a] += 2
   return {
-    id, nome, lado: 'monstros', tipo: m.tipo, x, y,
+    id, nome, trata: m.trata ?? 'ele', lado: 'monstros', tipo: m.tipo, x, y,
     pv: m.pv, pvMax: m.pv, morto: false, ca: m.ca, nivel: 1, modificadores: mod, salvaguardas,
     furtividade: m.furtividade ?? mod.des, medicina: mod.sab, iniciativa: mod.des, deslocamento: m.deslocamento,
     ataques: m.ataques, ataquesPorAcao: m.ataquesPorAcao ?? 1, critico: 20,
@@ -86,7 +87,7 @@ function exigirToque(eu: Combatente, alvo: Combatente) {
 
 function mover(s: Cena, eu: Combatente, para: Ponto) {
   if (tem(eu, 'caido')) throw new Recusa(`${eu.nome} está no chão: levante-se primeiro.`)
-  if (tem(eu, 'contido')) throw new Recusa(`${eu.nome} está preso e não consegue andar.`)
+  if (tem(eu, 'contido')) throw new Recusa(concordar(`${eu.nome} está pres{o} e não consegue andar.`, eu.trata))
   if (Object.values(s.c.combatentes).some((o) => o.id !== eu.id && ocupa(o) && o.x === para.x && o.y === para.y)) throw new Recusa('Esse lugar está ocupado.')
   const custo = caminhos(s.c, eu.id, s.mapa).get(chaveDoPonto(para.x, para.y))
   if (custo === undefined) throw new Recusa('Não há caminho até lá.')
@@ -102,7 +103,7 @@ function atacar(s: Cena, eu: Combatente, idDoAlvo: string, idDoAtaque: string) {
   if (!a) throw new Recusa(`${eu.nome} não tem esse ataque.`)
   const alvo = buscar(s, idDoAlvo)
   if (alvo.id === eu.id) throw new Recusa('Escolha outro alvo.')
-  if (alvo.morto) throw new Recusa(`${alvo.nome} já foi derrotado.`)
+  if (alvo.morto) throw new Recusa(morreu(alvo))
   if (distancia(eu, alvo) > (a.longo ?? a.alcance)) throw new Recusa(`${alvo.nome} está fora do alcance.`)
   if (!ve(s.mapa, eu, alvo)) throw new Recusa(`Há algo no caminho: não dá para ver ${alvo.nome}.`)
   if (s.c.turno.ataques > 0) s.c.turno.ataques--
@@ -154,7 +155,7 @@ function beberPocao(s: Cena, eu: Combatente, idDoAlvo: string) {
   const alvo = buscar(s, idDoAlvo)
   if (eu.pocoes < 1) throw new Recusa(`${eu.nome} não tem mais poções.`)
   exigirToque(eu, alvo)
-  if (alvo.morto) throw new Recusa(`${alvo.nome} está morto.`)
+  if (alvo.morto) throw new Recusa(morreu(alvo))
   gastarBonus(s)
   eu.pocoes--
   diz(s, { t: 'acao', autor: eu.id, alvo: alvo.id, texto: eu === alvo ? `${eu.nome} bebe uma poção de cura.` : `${eu.nome} dá uma poção de cura para ${alvo.nome}.` })

@@ -1,10 +1,10 @@
 import type { Folha } from './folhas'
-import { entre, espelhar, limitar, novaTela, type Cor, type Quadro } from './pixel'
+import type { Classe, Visual } from '../regras/tipos'
+import { entre, espelhar, limitar, novaTela, vezes, type Cor, type Quadro } from './pixel'
 
 // Os heróis usam o corpo e a caminhada do boneco da folha, com outra roupa,
 // outra cabeça e outra arma. Trocar as cores troca a pessoa.
 
-export type Classe = 'guerreiro' | 'ladino' | 'clerigo' | 'mago'
 export type Direcao = 'baixo' | 'lado' | 'cima' | 'esq'
 export type Passos = Record<Direcao, Quadro[]>
 
@@ -17,6 +17,7 @@ interface Traje {
   calca: Cor
   cabelo: Cor
   tunica: boolean
+  barba?: boolean
 }
 
 const TRAJES: Record<Classe, Traje> = {
@@ -41,6 +42,24 @@ const TRAJES: Record<Classe, Traje> = {
 export const PELES: Cor[] = [
   [226, 172, 130], [196, 138, 96], [158, 102, 68], [112, 70, 48],
 ]
+
+const CABELOS: Cor[] = [
+  [48, 34, 34], [112, 70, 42], [176, 84, 40], [214, 176, 96], [212, 206, 196],
+]
+const CORES: Cor[] = [
+  [172, 44, 46], [58, 94, 172], [74, 118, 66], [118, 70, 140],
+]
+
+/** A cor escolhida entra na peça que mais aparece de cada classe. */
+function trajeDe(classe: Classe, v: Visual): Traje {
+  const base = TRAJES[classe]
+  const cor = CORES[v.cor] ?? CORES[0]!
+  const comum = { ...base, cabelo: CABELOS[v.cabelo] ?? base.cabelo, barba: v.barba }
+  if (classe === 'guerreiro') return { ...comum, manto: cor, detalhe: vezes(cor, 1.14) }
+  if (classe === 'ladino') return { ...comum, manto: cor }
+  if (classe === 'mago') return { ...comum, manto: vezes(cor, 0.9), pano: vezes(cor, 1.08), calca: vezes(cor, 0.7) }
+  return { ...comum, manto: cor }
+}
 
 const TOPO = 9 // folga acima do boneco, para o chapéu do mago
 const LADO = 4 // folga dos lados, para a arma
@@ -104,7 +123,8 @@ function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor)
     for (let y = 19; y <= 23; y++) {
       const abre = y > 21 ? 1 : 0
       faixa(y, cx - 4 - abre, cx + 4 + abre, t.pano, 1.08, 0.62)
-      if (dir !== 'cima') por(cx + (dir === 'lado' ? 2 : 0), y, t.detalhe, 0.95)
+      const estola = t.cabeca === 'tiara' ? t.manto : t.detalhe
+      if (dir !== 'cima') for (const x of t.cabeca === 'tiara' ? [-1, 1] : [0]) por(cx + (dir === 'lado' ? 2 : 0) + x, y, estola, 0.95)
       if (y % 2) por(cx - 2, y, t.pano, 0.72)
     }
     faixa(23, cx - 5, cx + 5, t.detalhe, 0.95, 0.6)
@@ -174,8 +194,14 @@ function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor)
     faixa(6, m - 7, m + 7, t.manto, 0.7, 0.42)
     cabelo(7, -5, 5)
     if (costas) for (let y = 8; y < 14; y++) cabelo(y, -5, 5)
-    else if (dir === 'baixo') { for (let y = 8; y < 13; y++) { por(m - 5, y, t.cabelo); por(m + 5, y, t.cabelo, 0.7) } for (let y = 11; y < 16; y++) for (let x = -2 + Math.max(0, y - 13); x <= 2 - Math.max(0, y - 13); x++) por(m + x, y, t.cabelo, 1.05 - (x + 2) * 0.06) } // barba
-    else { for (let y = 8; y < 13; y++) for (const x of [-4, -3]) por(m + x, y, t.cabelo); for (let y = 11; y < 15; y++) for (let x = 1; x <= 4 - Math.max(0, y - 12); x++) por(m + x, y, t.cabelo, 1.02) }
+    else if (dir === 'baixo') { for (let y = 8; y < 13; y++) { por(m - 5, y, t.cabelo); por(m + 5, y, t.cabelo, 0.7) } }
+    else { for (let y = 8; y < 13; y++) for (const x of [-4, -3]) por(m + x, y, t.cabelo); }
+  }
+
+  if (t.barba && !costas) {
+    const longa = t.cabeca === 'chapeu' ? 16 : 14
+    if (dir === 'baixo') for (let y = 11; y < longa; y++) for (let x = -2 + Math.max(0, y - 13); x <= 2 - Math.max(0, y - 13); x++) por(m + x, y, t.cabelo, 1.1 - (x + 2) * 0.07)
+    else for (let y = 11; y < longa - 1; y++) for (let x = 1; x <= 4 - Math.max(0, y - 12); x++) por(m + x, y, t.cabelo, 1.05)
   }
 
   // arma na mão
@@ -201,9 +227,11 @@ function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor)
   return { c, ox: base.ox + LADO, oy: base.oy + TOPO }
 }
 
-export function criarHeroi(folha: Folha, classe: Classe, pele: Cor = PELES[0]!): Passos {
+export function criarHeroi(folha: Folha, classe: Classe, visual: Visual): Passos {
+  const traje = trajeDe(classe, visual)
+  const pele = PELES[visual.pele] ?? PELES[0]!
   const b = folha.boneco
-  const passos = (de: number, dir: Exclude<Direcao, 'esq'>) => b.slice(de, de + 4).map((q) => vestir(q, dir, TRAJES[classe], pele))
+  const passos = (de: number, dir: Exclude<Direcao, 'esq'>) => b.slice(de, de + 4).map((q) => vestir(q, dir, traje, pele))
   const lado = passos(4, 'lado')
   return { baixo: passos(0, 'baixo'), lado, cima: passos(8, 'cima'), esq: lado.map(espelhar) }
 }

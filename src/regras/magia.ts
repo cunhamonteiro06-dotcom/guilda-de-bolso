@@ -3,7 +3,7 @@ import type { Acao, Combatente, Marca, Ponto } from './combate-tipos'
 import { gastarAcao, gastarBonus } from './gastos'
 import { lerDados } from './dados'
 import { distancia, naArea, ve } from './espaco'
-import { desmarcar, diz, ferir, marcar, pararConcentracao, Recusa, resistir, rolarAcerto, rolarDano, sarar, tem, type Cena } from './motor'
+import { desmarcar, diz, ferir, marcar, morreu, pararConcentracao, Recusa, resistir, rolarAcerto, rolarDano, sarar, tem, type Cena } from './motor'
 
 type Pedido = Extract<Acao, { t: 'magia' }>
 
@@ -27,7 +27,7 @@ function escolherAlvos(s: Cena, eu: Combatente, m: Magia, a: Pedido, mais: numbe
   return ids.map((id) => {
     const alvo = s.c.combatentes[id]
     if (!alvo) throw new Recusa('Esse alvo não está na luta.')
-    if (alvo.morto) throw new Recusa(`${alvo.nome} ${alvo.lado === 'herois' ? 'está morto' : 'já foi derrotado'}.`)
+    if (alvo.morto) throw new Recusa(morreu(alvo))
     if (ofensiva && alvo === eu) throw new Recusa('Escolha outro alvo.')
     if (distancia(eu, alvo) > m.alcance) throw new Recusa(`${alvo.nome} está fora do alcance.`)
     if (!ve(s.mapa, eu, alvo)) throw new Recusa(`Há algo no caminho: não dá para ver ${alvo.nome}.`)

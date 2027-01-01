@@ -78,11 +78,11 @@ service cloud.firestore {
       match /personagens/{id} {
         function fichaValida(d) {
           return d.keys().hasOnly(['nome', 'classe', 'especie', 'nivel', 'atributos', 'pericias', 'especialidades', 'armas',
-              'armadura', 'escudo', 'pele', 'historia', 'pv', 'espacos', 'usos', 'pocoes', 'dono'])
+              'armadura', 'escudo', 'visual', 'trata', 'historia', 'pv', 'espacos', 'usos', 'pocoes', 'dono'])
             && texto(d.nome, 1, 40) && texto(d.historia, 0, 1000)
             && d.classe in ['guerreiro', 'ladino', 'clerigo', 'mago']
             && d.especie in ['humano', 'elfo', 'anao', 'pequenino']
-            && inteiro(d.nivel, 1, 3) && inteiro(d.pv, 0, 200) && inteiro(d.pocoes, 0, 99) && inteiro(d.pele, 0, 3)
+            && inteiro(d.nivel, 1, 3) && inteiro(d.pv, 0, 200) && inteiro(d.pocoes, 0, 99)
             && d.atributos is map && d.atributos.size() == 6
             && d.pericias is list && d.pericias.size() <= 18
             && d.especialidades is list && d.especialidades.size() <= 18
@@ -90,6 +90,9 @@ service cloud.firestore {
             && d.espacos is list && d.espacos.size() == 2
             && d.usos is map && d.usos.size() <= 20
             && d.escudo is bool
+            && d.trata in ['ele', 'ela']
+            && d.visual is map && d.visual.keys().hasOnly(['pele', 'cabelo', 'cor', 'barba'])
+            && inteiro(d.visual.pele, 0, 3) && inteiro(d.visual.cabelo, 0, 4) && inteiro(d.visual.cor, 0, 3) && d.visual.barba is bool
             && (d.armadura == null || texto(d.armadura, 1, 30))
             && (d.dono == null || texto(d.dono, 1, 128));
         }

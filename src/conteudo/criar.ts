@@ -1,12 +1,14 @@
 import { calcularFicha } from '../regras/ficha'
-import type { Classe, Especie, Nivel, Personagem } from '../regras/tipos'
+import type { Trata } from '../regras/concordancia'
+import type { Classe, Especie, Nivel, Personagem, Visual } from '../regras/tipos'
 import { CLASSES, ESPECIES } from './classes'
 
 export interface Escolhas {
   nome: string
   classe: Classe
   especie: Especie
-  pele?: number
+  visual?: Visual
+  trata?: Trata
   historia?: string
 }
 
@@ -17,7 +19,7 @@ export function descansado(p: Personagem): Personagem {
 }
 
 /** O herói em 3 escolhas: espécie, classe e nome. O resto vem pronto da classe. */
-export function criarPersonagem({ nome, classe, especie, pele = 0, historia = '' }: Escolhas): Personagem {
+export function criarPersonagem({ nome, classe, especie, visual = { pele: 0, cabelo: 1, cor: 0, barba: false }, trata = 'ele', historia = '' }: Escolhas): Personagem {
   const c = CLASSES[classe]
   return descansado({
     nome: nome.trim(),
@@ -30,7 +32,8 @@ export function criarPersonagem({ nome, classe, especie, pele = 0, historia = ''
     armas: [...c.armas],
     armadura: c.armadura,
     escudo: c.escudo,
-    pele,
+    visual,
+    trata,
     historia,
     pv: 0,
     espacos: [0, 0],
@@ -54,3 +57,7 @@ export function subirDeNivel(p: Personagem): Personagem {
     usos,
   }
 }
+
+/** "Maga elfa", "Guerreiro anão". */
+export const tituloDe = ({ classe, especie, trata }: Pick<Personagem, 'classe' | 'especie' | 'trata'>) =>
+  trata === 'ela' ? `${CLASSES[classe].nomeDela} ${ESPECIES[especie].nomeDela.toLowerCase()}` : `${CLASSES[classe].nome} ${ESPECIES[especie].nome.toLowerCase()}`

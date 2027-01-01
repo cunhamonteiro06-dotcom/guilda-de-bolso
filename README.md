@@ -2,7 +2,7 @@
 
 RPG de mesa para jogar com amigos no navegador, cada um no seu celular. Uma pessoa é o mestre, que conta a história. Feito para quem nunca jogou.
 
-**Situação:** etapa 2 de 6. A página inicial e as regras do jogo estão prontas. A mesa ao vivo vem na etapa 3. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
+**Situação:** etapa 3 de 6. Dá para criar a mesa, entrar pelo código, escolher o herói, usar a ficha e rolar dados com todos vendo na hora. No site publicado isso liga quando o Firebase for configurado (abaixo). O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
 
 ## Rodar no computador
 
@@ -10,7 +10,8 @@ Precisa de Node 22 ou mais novo. O teste das permissões também usa Java 21.
 
 ```sh
 npm install
-npm run dev
+npm run dev        # só a página inicial
+npm run dev:mesa   # com a mesa, usando os emuladores do Firebase
 ```
 
 ## Testar
@@ -19,7 +20,7 @@ npm run dev
 |---|---|
 | `npm test` | Funções do jogo |
 | `npm run test:regras` | Permissões do Firestore, no emulador |
-| `npm run build && npm run e2e` | O site pronto, em tela de celular e de computador |
+| `npm run build && npm run e2e` | O site pronto, e uma mesa com um mestre e três jogadores em aparelhos separados |
 
 ## Onde fica cada coisa
 
@@ -28,13 +29,25 @@ npm run dev
 | `src/regras/` | As regras, em funções puras: dados, ficha, combate, magias, descanso e a ação sugerida. Não conhecem tela nem rede. |
 | `src/conteudo/` | Classes, espécies, magias, equipamento, monstros e heróis prontos. |
 | `src/arte/` | O desenho das cenas, a luz e os personagens. |
+| `src/mesa/` | A mesa ao vivo. É o único lugar que fala com o Firebase. |
 | `src/telas/` | As telas do site. |
+| `firestore.rules` | Quem pode ler e gravar cada coisa. Toda regra tem teste em `testes/`. |
 
 Toda ação da luta passa por `executar(combate, acao, mapa)`, em `src/regras/combate.ts`. Ela devolve o novo estado e o que aconteceu, ou o motivo de não poder.
 
 ## Publicar
 
 Cada envio roda todos os testes. Na `main`, se passarem, o site vai para o GitHub Pages. Uma única vez é preciso escolher **Settings → Pages → Source: GitHub Actions**.
+
+## Ligar o Firebase
+
+1. Em [console.firebase.google.com](https://console.firebase.google.com), crie um projeto. Não precisa do Analytics nem de cartão.
+2. **Authentication → Método de login:** ative **Anônimo**.
+3. **Firestore Database → Criar banco:** modo de produção, local `southamerica-east1` (São Paulo).
+4. **Firestore Database → Regras:** apague o que estiver lá, cole o conteúdo de [`firestore.rules`](firestore.rules) e publique.
+5. **Configurações do projeto → Seus apps → Web:** registre um app e copie o `firebaseConfig` para `src/mesa/config.ts`. Ele não é senha: quem protege os dados são as regras do passo 4.
+
+Sempre que `firestore.rules` mudar, repita o passo 4.
 
 ## Versões presas de propósito
 

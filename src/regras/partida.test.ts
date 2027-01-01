@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { subirDeNivel } from '../conteudo/criar'
+import { subirDeNivel, tituloDe } from '../conteudo/criar'
 import { HEROIS } from '../conteudo/herois'
 import { monstro } from '../conteudo/monstros'
 import { combatenteDoHeroi, combatenteDoMonstro, executar, iniciarCombate } from './combate'
@@ -137,11 +137,13 @@ test('8 heróis prontos: dois de cada classe, nomes diferentes, ficha válida', 
   expect(HEROIS).toHaveLength(8)
   for (const classe of ['guerreiro', 'ladino', 'clerigo', 'mago']) expect(HEROIS.filter((h) => h.personagem.classe === classe)).toHaveLength(2)
   expect(new Set(HEROIS.map((h) => h.personagem.nome)).size).toBe(8)
-  for (const { titulo, personagem: p } of HEROIS) {
+  expect(HEROIS.map((h) => tituloDe(h.personagem))).toEqual([
+    'Guerreiro humano', 'Guerreira anã', 'Ladina pequenina', 'Ladino elfo', 'Clériga humana', 'Clérigo anão', 'Maga elfa', 'Mago pequenino',
+  ])
+  for (const { personagem: p } of HEROIS) {
     const f = calcularFicha(p)
     expect(p.pv, p.nome).toBe(f.pvMax)
     expect(f.ataques.length, p.nome).toBeGreaterThan(0)
     expect(p.historia.length, p.nome).toBeGreaterThan(60)
-    expect(titulo).not.toBe('')
   }
 })

@@ -162,7 +162,7 @@ describe('personagens', () => {
     await assertSucceeds(updateDoc(em('mestre', 'personagens', 'p-lia'), { dono: 'rui' }))
   })
   test('recusa ficha quebrada ou inchada', async () => {
-    for (const mal of [{ pv: -1 }, { pv: 'muito' }, { pv: 1000 }, { nivel: 9 }, { nome: '' }, { nome: 'x'.repeat(41) }, { historia: 'x'.repeat(1001) }, { invasor: true }, { espacos: [99, 0, 0] }]) {
+    for (const mal of [{ pv: -1 }, { pv: 'muito' }, { pv: 1000 }, { nivel: 9 }, { nome: '' }, { nome: 'x'.repeat(41) }, { historia: 'x'.repeat(1001) }, { invasor: true }, { espacos: [99, 0, 0] }, { trata: 'x' }, { visual: { pele: 9, cabelo: 0, cor: 0, barba: false } }]) {
       await assertFails(updateDoc(em('lia', 'personagens', 'p-lia'), mal))
     }
   })

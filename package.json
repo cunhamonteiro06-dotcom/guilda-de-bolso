@@ -5,11 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mesa": "firebase emulators:exec --only auth,firestore --project demo-guilda \"vite --mode emulador\"",
     "build": "tsc --noEmit && vite build",
+    "build:emulador": "vite build --mode emulador --outDir dist-emulador",
     "preview": "vite preview",
     "test": "vitest run",
     "test:regras": "firebase emulators:exec --only firestore --project demo-guilda \"vitest run --config vitest.regras.config.ts\"",
-    "e2e": "playwright test"
+    "e2e": "npm run build:emulador && firebase emulators:exec --only auth,firestore --project demo-guilda \"playwright test\""
   },
   "dependencies": {
     "@fontsource/atkinson-hyperlegible": "^6.0.1",

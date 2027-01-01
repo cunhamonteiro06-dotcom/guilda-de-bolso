@@ -1,3 +1,4 @@
+import type { Trata } from './concordancia'
 import type { Ataque, Atributo, Conjuracao, PorAtributo, TipoDeDano } from './tipos'
 
 // Tudo aqui é texto, número, lista ou objeto simples: vai e volta do banco sem conversão.
@@ -40,6 +41,7 @@ export type Traco = 'tatica-de-bando' | 'fortitude-morta-viva' | 'nao-dorme' | '
 export interface Combatente {
   id: string
   nome: string
+  trata: Trata
   lado: 'herois' | 'monstros'
   tipo: TipoDeCriatura
   x: number

@@ -1,6 +1,7 @@
 import type { Cena, Coisa, Luz } from './cena'
 import type { Folha, NomeDaVila } from './folhas'
-import { criarHeroi, PELES } from './herois'
+import { HEROIS } from '../conteudo/herois'
+import { criarHeroi } from './herois'
 import { entre, limitar, mancha, novaTela, px, recolorir, sorte, vezes, type Cor, type Ctx, type Quadro } from './pixel'
 
 // A praça de Pedrafonte à noite, em volta da fogueira (o ponto 0, 0).
@@ -205,9 +206,10 @@ export function montarPedrafonte(folha: Folha): Cena {
   const casa = (nome: 'cabana' | 'casa' | 'casarao', janelas: [number, number, number, number][]) => acender(folha[nome][0]!, janelas)
   const fixa = (nome: NomeDaVila, x: number, y: number, i = 0, sombra = 0): Coisa => ({ x, y, quadros: [folha[nome][i]!], sombra })
   const tocha = (x: number, y: number): Coisa => ({ x, y, quadros: folha.tocha, qps: 8 })
-  const heroi = (classe: Parameters<typeof criarHeroi>[1], dir: 'baixo' | 'cima' | 'lado' | 'esq', x: number, y: number, pele: number): Coisa => ({
-    x, y, quadros: [criarHeroi(folha, classe, PELES[pele])[dir][0]!], sombra: 8,
-  })
+  const heroi = (id: string, dir: 'baixo' | 'cima' | 'lado' | 'esq', x: number, y: number): Coisa => {
+    const { classe, visual } = HEROIS.find((h) => h.id === id)!.personagem
+    return { x, y, quadros: [criarHeroi(folha, classe, visual)[dir][0]!], sombra: 8 }
+  }
   // A pedra da torre pega menos cor que o resto, para não competir com o fogo.
   const fria = recolorir(torre(folha), (r, g, b) => [r * 0.96, g, b * 1.04])
 
@@ -230,10 +232,10 @@ export function montarPedrafonte(folha: Folha): Cena {
     tocha(36, 80),
     tocha(-30, -46),
     tocha(40, -46),
-    heroi('guerreiro', 'lado', -27, 3, 1),
-    heroi('mago', 'esq', 27, 4, 0),
-    heroi('clerigo', 'baixo', -14, -15, 2),
-    heroi('ladino', 'baixo', 15, -14, 3),
+    heroi('bento', 'lado', -27, 3),
+    heroi('iris', 'esq', 27, 4),
+    heroi('celeste', 'baixo', -14, -15),
+    heroi('cael', 'baixo', 15, -14),
   ]
   const luzes: Luz[] = [
     { x: 0, y: -6, raio: 128, forca: 1 },

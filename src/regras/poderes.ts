@@ -4,7 +4,7 @@ import type { Acao, Combatente } from './combate-tipos'
 import { distancia, ve } from './espaco'
 import { gastarAcao, gastarBonus } from './gastos'
 import { golpeDaArmaEspiritual } from './magia'
-import { diz, ferir, marcar, Recusa, resistir, rolarDano, sarar, tem, type Cena } from './motor'
+import { diz, ferir, marcar, morreu, Recusa, resistir, rolarDano, sarar, tem, type Cena } from './motor'
 
 type Pedido = Extract<Acao, { t: 'habilidade' }>
 const ALCANCE_DIVINO = 6
@@ -14,7 +14,7 @@ function umAlvo(s: Cena, eu: Combatente, a: Pedido, alcance: number): Combatente
   if (!alvo) throw new Recusa('Escolha um alvo.')
   if (distancia(eu, alvo) > alcance) throw new Recusa(`${alvo.nome} está fora do alcance.`)
   if (!ve(s.mapa, eu, alvo)) throw new Recusa(`Há algo no caminho: não dá para ver ${alvo.nome}.`)
-  if (alvo.morto) throw new Recusa(`${alvo.nome} ${alvo.lado === 'herois' ? 'está morto' : 'já foi derrotado'}.`)
+  if (alvo.morto) throw new Recusa(morreu(alvo))
   return alvo
 }
 

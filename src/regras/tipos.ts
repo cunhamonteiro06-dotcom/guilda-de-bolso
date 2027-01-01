@@ -1,3 +1,5 @@
+import type { Trata } from './concordancia'
+
 export const ATRIBUTOS = ['for', 'des', 'con', 'int', 'sab', 'car'] as const
 export type Atributo = (typeof ATRIBUTOS)[number]
 export type PorAtributo = Record<Atributo, number>
@@ -35,6 +37,15 @@ export interface Ataque {
   aoAcertar?: 'derruba' | 'paralisa'
 }
 
+/** A aparência do boneco. Cada número escolhe uma opção de src/arte/herois.ts. */
+export interface Visual {
+  pele: number
+  cabelo: number
+  /** Cor da roupa. */
+  cor: number
+  barba: boolean
+}
+
 export interface Conjuracao {
   atributo: Atributo
   mod: number
@@ -55,8 +66,8 @@ export interface Personagem {
   armas: string[]
   armadura: string | null
   escudo: boolean
-  /** Tom de pele do boneco: 0 a 3. */
-  pele: number
+  visual: Visual
+  trata: Trata
   historia: string
 
   pv: number

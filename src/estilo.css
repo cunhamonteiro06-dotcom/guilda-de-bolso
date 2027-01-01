@@ -3,6 +3,7 @@
   --fundo: #0b1214;
   --chapa: #1b2225;
   --borda: #46504f;
+  --ferro: #b04a28;
   --osso: #e4dcc6;
   --fraco: #a9ae9f;
   --claro: #f0c75a;
@@ -70,7 +71,7 @@ a:focus-visible {
   display: grid;
   justify-items: start;
   gap: 0.75rem;
-  padding: 7rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  padding: 7rem 1.25rem max(0.5rem, env(safe-area-inset-bottom));
   background: linear-gradient(transparent, rgb(11 18 20 / 0.82) 6rem, var(--fundo) 75%);
 }
 
@@ -89,7 +90,42 @@ a:focus-visible {
   font-size: 1.0625rem;
 }
 
-.inicio-texto a,
+.portas {
+  display: grid;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 26rem;
+}
+
+.portas ul {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.portas .botao {
+  width: 100%;
+}
+
+.portas form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.25rem 0.5rem;
+}
+
+.portas label {
+  grid-column: 1 / -1;
+}
+
+.portas #codigo {
+  font: 400 1.75rem/1 var(--titulo);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.inicio-texto > a,
 .sobre > a {
   display: inline-flex;
   align-items: center;

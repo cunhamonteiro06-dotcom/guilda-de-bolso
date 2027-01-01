@@ -1,10 +1,15 @@
 import { useSyncExternalStore } from 'react'
+import { lerCodigo } from './mesa/codigo'
 
-export type Rota = { tela: 'inicio' } | { tela: 'sobre' }
+export type Rota = { tela: 'inicio' } | { tela: 'sobre' } | { tela: 'criar' } | { tela: 'mesa'; codigo: string }
 
 export function lerRota(hash: string): Rota {
-  const caminho = hash.replace(/^#\/?/, '')
-  if (caminho === 'sobre') return { tela: 'sobre' }
+  const [tela, resto] = hash.replace(/^#\/?/, '').split('/')
+  if (tela === 'sobre' || tela === 'criar') return { tela }
+  if (tela === 'mesa') {
+    const codigo = lerCodigo(resto ?? '')
+    if (codigo) return { tela, codigo }
+  }
   return { tela: 'inicio' }
 }
 
@@ -15,4 +20,8 @@ function ouvirHash(aoMudar: () => void) {
 
 export function useRota(): Rota {
   return lerRota(useSyncExternalStore(ouvirHash, () => location.hash))
+}
+
+export const irPara = (caminho: string) => {
+  location.hash = `#/${caminho}`
 }

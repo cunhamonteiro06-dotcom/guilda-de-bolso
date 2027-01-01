@@ -1,5 +1,6 @@
 // As peças internas do combate. Mexem direto no rascunho que `executar` prepara.
 import type { Combate, Combatente, Evento, Mapa, Marca } from './combate-tipos'
+import { concordar } from './concordancia'
 import { rolar, rolarD20, somarVantagens, type Sorteio, type Vantagem } from './dados'
 import { distancia } from './espaco'
 import { contar } from './testes'
@@ -19,13 +20,16 @@ export interface Cena {
 const NOME_DA_MARCA: Partial<Record<Marca['id'], [entra: string, sai: string]>> = {
   caido: ['está no chão', 'se levantou'],
   amedrontado: ['está com medo', 'perdeu o medo'],
-  contido: ['está preso', 'se soltou'],
-  envenenado: ['está envenenado', 'não está mais envenenado'],
-  paralisado: ['está paralisado', 'voltou a se mexer'],
-  incapacitado: ['está atordoado', 'se recuperou'],
+  contido: ['está pres{o}', 'se soltou'],
+  envenenado: ['está envenenad{o}', 'não está mais envenenad{o}'],
+  paralisado: ['está paralisad{o}', 'voltou a se mexer'],
+  incapacitado: ['está atordoad{o}', 'se recuperou'],
   inconsciente: ['está inconsciente', 'acordou'],
-  escondido: ['se escondeu', 'foi visto'],
+  escondido: ['se escondeu', 'foi vist{o}'],
 }
+
+/** Por que não dá para escolher quem já saiu da luta. */
+export const morreu = (c: Combatente) => concordar(c.lado === 'herois' ? `${c.nome} está mort{o}.` : `${c.nome} já foi derrotad{o}.`, c.trata)
 
 export const tem = (c: Combatente, ...ids: Marca['id'][]) => c.marcas.some((m) => ids.includes(m.id))
 export const indefeso = (c: Combatente) => c.morto || c.pv === 0 || tem(c, 'paralisado', 'inconsciente', 'incapacitado')
@@ -36,7 +40,7 @@ export function marcar(s: Cena, alvo: Combatente, m: Marca) {
   if (alvo.morto || alvo.imuneACondicao.includes(m.id as never)) return
   alvo.marcas = [...alvo.marcas.filter((x) => x.id !== m.id), m]
   const nome = NOME_DA_MARCA[m.id]
-  if (nome) diz(s, { t: 'marca', alvo: alvo.id, texto: `${alvo.nome} ${nome[0]}.` })
+  if (nome) diz(s, { t: 'marca', alvo: alvo.id, texto: `${alvo.nome} ${concordar(nome[0], alvo.trata)}.` })
   if (m.id === 'paralisado' || m.id === 'incapacitado' || m.id === 'inconsciente') pararConcentracao(s, alvo)
 }
 
@@ -50,7 +54,7 @@ export function desmarcar(s: Cena, alvo: Combatente, sai: (m: Marca) => boolean,
       alvo.pv = Math.min(alvo.pv, alvo.pvMax)
     }
     const nome = NOME_DA_MARCA[m.id]
-    if (nome && !calado && !tem(alvo, m.id)) diz(s, { t: 'marca', alvo: alvo.id, texto: `${alvo.nome} ${nome[1]}.` })
+    if (nome && !calado && !tem(alvo, m.id)) diz(s, { t: 'marca', alvo: alvo.id, texto: `${alvo.nome} ${concordar(nome[1], alvo.trata)}.` })
   }
 }
 
@@ -188,7 +192,7 @@ export function ferir(s: Cena, alvo: Combatente, partes: { valor: number; tipo: 
 function morrer(s: Cena, alvo: Combatente) {
   pararConcentracao(s, alvo)
   Object.assign(alvo, { pv: 0, morto: true, morte: undefined, marcas: [] })
-  diz(s, { t: 'morte', alvo: alvo.id, texto: alvo.lado === 'herois' ? `${alvo.nome} morreu.` : `${alvo.nome} foi derrotado.` })
+  diz(s, { t: 'morte', alvo: alvo.id, texto: alvo.lado === 'herois' ? `${alvo.nome} morreu.` : concordar(`${alvo.nome} foi derrotad{o}.`, alvo.trata) })
 }
 
 function falhar(s: Cena, alvo: Combatente, n: number) {
@@ -200,7 +204,7 @@ function falhar(s: Cena, alvo: Combatente, n: number) {
 }
 
 export function sarar(s: Cena, alvo: Combatente, valor: number) {
-  if (alvo.morto) throw new Recusa(`${alvo.nome} está morto.`)
+  if (alvo.morto) throw new Recusa(morreu(alvo))
   const antes = alvo.pv
   alvo.pv = Math.min(alvo.pvMax, alvo.pv + valor)
   diz(s, { t: 'cura', alvo: alvo.id, valor: alvo.pv - antes, texto: `${alvo.nome} recupera ${alvo.pv - antes} de vida.` })

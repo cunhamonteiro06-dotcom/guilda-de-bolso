@@ -1,9 +1,12 @@
 import type { Condicao, TipoDeCriatura, Traco } from '../regras/combate-tipos'
+import type { Trata } from '../regras/concordancia'
 import type { Ataque, Atributo, PorAtributo, TipoDeDano } from '../regras/tipos'
 
 export interface Monstro {
   id: string
   nome: string
+  /** Sem isso, é "ele". */
+  trata?: Trata
   /** O que o mestre precisa saber em uma frase. */
   tatica: string
   tipo: TipoDeCriatura
@@ -80,7 +83,7 @@ const LISTA: Monstro[] = [
     imune: ['veneno'], imuneACondicao: ['envenenado'], tracos: ['fortitude-morta-viva', 'nao-dorme'],
   },
   {
-    id: 'aranha-gigante', nome: 'Aranha gigante', tipo: 'fera', desafio: 1, pv: 26, ca: 14, deslocamento: 6, furtividade: 7,
+    id: 'aranha-gigante', nome: 'Aranha gigante', trata: 'ela', tipo: 'fera', desafio: 1, pv: 26, ca: 14, deslocamento: 6, furtividade: 7,
     tatica: 'Prende alguém na teia e morde quem não consegue fugir.',
     atributos: { for: 14, des: 16, con: 12, int: 2, sab: 11, car: 4 },
     ataques: [perto('picada', 'Picada', 5, '1d8+3', 'perfurante', { extra: { dano: '2d6', tipo: 'veneno' } })],
