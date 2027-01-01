@@ -9,7 +9,8 @@ const test = base.extend<{ aparelho: (quem: string, tela?: { width: number; heig
       const contexto = await browser.newContext({ baseURL, viewport: tela, reducedMotion: 'reduce', hasTouch: tela.width < 800, isMobile: tela.width < 800 })
       const page = await contexto.newPage()
       page.on('pageerror', (e) => problemas.push(`${quem}: ${e.message}`))
-      page.on('console', (m) => m.type() === 'error' && problemas.push(`${quem}: ${m.text()}`))
+      // Ficar sem sinal faz o navegador reclamar. Isso é esperado, o resto não.
+      page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && problemas.push(`${quem}: ${m.text()}`))
       abertos.push(page)
       return page
     })
@@ -200,6 +201,24 @@ test('trocar de celular: o mestre entrega o herói, e a chave devolve a mesa', a
   await outro.getByLabel('Chave do mestre').fill(chave.toLowerCase())
   await outro.getByRole('button', { name: 'Voltar como mestre' }).click()
   await expect(vida(outro, 'Dora Pedrabrava')).toBeVisible()
+})
+
+test('sem sinal, o toque fica guardado e chega à mesa quando a pessoa volta', async ({ aparelho }) => {
+  const mestre = await aparelho('mestre', { width: 1280, height: 800 })
+  const codigo = await criarMesa(mestre)
+  const lia = await aparelho('lia')
+  await sentar(lia, codigo, 'Lia', 'Bento')
+  await lia.context().setOffline(true)
+  await vida(lia, 'Bento Ferraz').getByRole('button', { name: 'Perder 5 de vida' }).click()
+  await expect(vida(lia, 'Bento Ferraz').getByRole('meter')).toHaveText('7 de 12')
+  await lia.waitForTimeout(150) // o tempo de tirar o dedo da tela
+  await lia.goto('about:blank') // fechou sem ter enviado nada
+  await expect(vida(mestre, 'Bento Ferraz').getByRole('meter')).toHaveText('12 de 12')
+
+  await lia.context().setOffline(false)
+  await lia.goto(`./#/mesa/${codigo}`)
+  await expect(vida(lia, 'Bento Ferraz').getByRole('meter')).toHaveText('7 de 12')
+  await expect(vida(mestre, 'Bento Ferraz').getByRole('meter')).toHaveText('7 de 12')
 })
 
 test('remover, trancar e código errado explicam o que houve', async ({ aparelho }) => {

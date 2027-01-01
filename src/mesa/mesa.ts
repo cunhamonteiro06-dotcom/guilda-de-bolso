@@ -1,12 +1,12 @@
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, increment, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch,
   type DocumentReference, type Firestore, type FirestoreError, type Unsubscribe,
 } from 'firebase/firestore'
 import { subirDeNivel } from '../conteudo/criar'
 import { descansar } from '../regras/descanso'
 import type { Personagem } from '../regras/tipos'
 import { gerarChave, gerarCodigo } from './codigo'
-import { ligar } from './firebase'
+import { ligacao, ligar } from './firebase'
 import type { Lancamento } from './lancamento'
 import type { Jogador, Mesa, PersonagemDaMesa, Registro } from './tipos'
 
@@ -169,12 +169,11 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
 
 /** Gravações que não travam a tela: aparecem na hora, e se o servidor recusar a pessoa é avisada. */
 function gravar(fazer: (db: Firestore, uid: string) => Promise<unknown>) {
-  ligar()
-    .then(({ db, uid }) => fazer(db, uid))
-    .catch((e) => {
-      console.error(e)
-      dispatchEvent(new CustomEvent('guilda:falha', { detail: 'Isso não foi salvo. Tente de novo.' }))
-    })
+  const feito = ligacao ? fazer(ligacao.db, ligacao.uid) : ligar().then(({ db, uid }) => fazer(db, uid))
+  feito.catch((e) => {
+    console.error(e)
+    dispatchEvent(new CustomEvent('guilda:falha', { detail: 'Isso não foi salvo. Tente de novo.' }))
+  })
 }
 
 const limpo = ({ id: _id, ...p }: PersonagemDaMesa) => p
@@ -184,12 +183,12 @@ export async function escolherHeroi(codigo: string, p: Personagem): Promise<void
   await addDoc(collection(db, 'mesas', codigo, 'personagens'), { ...p, dono: uid })
 }
 
+/**
+ * Grava sempre o valor final, nunca uma soma: quando o sinal cai antes da confirmação, o Firebase
+ * envia de novo, e uma soma repetida tiraria a vida duas vezes.
+ */
 export const mudarHeroi = (codigo: string, id: string, mudanca: Partial<Pick<Personagem, 'espacos' | 'usos' | 'pocoes' | 'pv' | 'historia'>>) =>
   gravar((db) => updateDoc(em(db, codigo, 'personagens', id), mudanca))
-
-/** Soma na vida. Assim o toque do jogador e o do mestre, ao mesmo tempo, contam os dois. */
-export const somarVida = (codigo: string, id: string, quanto: number) =>
-  gravar((db) => updateDoc(em(db, codigo, 'personagens', id), { pv: increment(quanto) }))
 
 export const registrar = (codigo: string, nome: string, l: Lancamento) =>
   gravar((db, uid) => addDoc(collection(db, 'mesas', codigo, 'registro'), { ...l, autor: uid, nome, em: serverTimestamp() }))
