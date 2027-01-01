@@ -84,7 +84,11 @@ História original de 3 a 4 horas. O sino que mantém os mortos dormindo foi rou
 - O repositório é público, então um jogador curioso poderia ler a aventura.
 - O plano gratuito do Firebase não pede cartão. Se a cota diária acabar, o jogo para até o dia seguinte, sem cobrança. Vou medir o consumo de uma sessão simulada.
 
-**Arte:** pacotes gratuitos Kenney *Tiny Dungeon* e *Tiny Town* (CC0). Peço a liberação de `kenney.nl` quando chegar a hora. Se não der, você anexa o zip ou eu desenho os sprites.
+**Arte:** o estilo do jogo Pindorama, a pedido do autor dos dois jogos. Vista de cima, mata fechada nas bordas, penumbra verde-azulada e luz quente de fogo.
+- `src/arte/folhas/vila.webp` reúne os desenhos do Pindorama que servem para fantasia. Objetos novos são montados com as mesmas texturas ou seguem o mesmo pixel.
+- `src/arte/cena.ts` desenha qualquer lugar: chão, coisas em ordem de profundidade, névoa e uma camada de luz que multiplica as cores. Os mapas de combate usam a mesma função.
+- `src/arte/cinema.ts` dá o acabamento de cor, com uma versão simples para aparelhos sem WebGL.
+- `src/arte/herois.ts` veste o mesmo boneco com a roupa, a cabeça e a arma de cada classe.
 
 ## Etapas (cada uma termina funcionando)
 
@@ -111,7 +115,7 @@ Até o item 3, trabalho com o emulador e não fico parado.
 - **Permissões** (emulador): jogador não lê `segredos`, não altera o herói de outro nem resolve ações; quem é de fora não lista mesas; chave errada não vira mestre.
 - **Partida completa** (Playwright, emulador): 1 mestre e 3 jogadores em telas de celular criam a mesa, votam, fazem testes e terminam uma luta. No meio, um jogador e o mestre recarregam a página, e nada se perde ou duplica.
 - **Aventura:** teste que percorre todas as cenas e confirma que os 3 finais são alcançáveis e que nenhum mapa ou monstro está faltando.
-- **Visual:** capturas em 360 px, 390 px, tablet e notebook, com alvos de toque de 44 px e textos legíveis.
+- **Visual:** comparar com as imagens de referência do Pindorama; capturas em 360 px, 390 px, tablet e notebook, com alvos de toque de 44 px e textos legíveis.
 - **Site publicado:** abrir o link final, criar uma mesa real e entrar por um segundo aparelho, com a sua ajuda.
 
 ## Fora desta versão

@@ -1,10 +1,12 @@
 :root {
   color-scheme: dark;
-  --noite: #17384a;
-  --tinta: #1d1a24;
-  --papel: #fff4dc;
-  --ouro: #ffd76a;
-  --titulo: 'Jersey 10', ui-monospace, monospace;
+  --fundo: #0b1214;
+  --chapa: #1b2225;
+  --borda: #46504f;
+  --osso: #e4dcc6;
+  --fraco: #a9ae9f;
+  --claro: #f0c75a;
+  --titulo: 'Jersey 15', ui-monospace, monospace;
   --leitura: 'Atkinson Hyperlegible', system-ui, sans-serif;
 }
 
@@ -14,8 +16,8 @@
 
 body {
   margin: 0;
-  background: var(--noite);
-  color: var(--papel);
+  background: var(--fundo);
+  color: var(--osso);
   font: 1.0625rem/1.5 var(--leitura);
 }
 
@@ -24,7 +26,7 @@ h2 {
   margin: 0;
   font-family: var(--titulo);
   font-weight: 400;
-  line-height: 0.9;
+  line-height: 0.85;
   text-wrap: balance;
 }
 
@@ -33,69 +35,91 @@ p {
 }
 
 a {
-  color: var(--ouro);
+  color: var(--claro);
 }
 
 a:focus-visible {
-  outline: 3px solid var(--ouro);
+  outline: 3px solid var(--claro);
   outline-offset: 3px;
 }
 
 .inicio {
+  position: relative;
   display: flex;
   flex-direction: column;
+  justify-content: flex-end;
   min-height: 100dvh;
-}
-
-.inicio-cena {
-  position: relative;
-  flex: 1;
-  min-height: 27rem;
   isolation: isolate;
 }
 
-.paisagem {
+.vista {
   position: absolute;
   inset: 0;
   z-index: -1;
   width: 100%;
   height: 100%;
   image-rendering: pixelated;
+  transition: opacity 0.6s;
+}
+
+.vista:not([data-estado='pronta']) {
+  opacity: 0;
 }
 
 .inicio-texto {
-  padding: max(2rem, 7dvh) 1.25rem 0;
-  text-align: center;
+  display: grid;
+  justify-items: start;
+  gap: 0.75rem;
+  padding: 7rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, rgb(11 18 20 / 0.82) 6rem, var(--fundo) 75%);
 }
 
 .inicio-texto h1 {
-  font-size: clamp(4rem, 18vw, 7.5rem);
-  font-weight: 400;
-  text-shadow: 0 4px 0 var(--tinta);
+  font-size: clamp(4rem, 19vw, 8rem);
+  text-shadow: 4px 4px 0 #07090a;
 }
 
 .inicio-texto p {
   max-width: 26rem;
-  margin: 1rem auto 0;
   font-size: 1.1875rem;
-  text-wrap: balance;
 }
 
-.inicio-rodape {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.25rem 1.5rem;
-  padding: 0.75rem 1.25rem max(0.75rem, env(safe-area-inset-bottom));
-  background: var(--tinta);
+.inicio-texto .aviso {
+  color: var(--fraco);
+  font-size: 1.0625rem;
 }
 
-.inicio-rodape a,
+.inicio-texto a,
 .sobre > a {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+}
+
+/* Mesma medida de TELA_LARGA em src/arte/enquadrar.ts */
+@media (min-width: 800px) {
+  .inicio {
+    justify-content: stretch;
+  }
+
+  .inicio-texto {
+    flex: 1;
+    align-content: center;
+    width: min(62%, 60rem);
+    padding: 2rem 6vw;
+    background: linear-gradient(90deg, rgb(11 18 20 / 0.92), rgb(11 18 20 / 0.7) 45%, transparent);
+  }
+
+  .inicio-texto h1 {
+    max-width: 5em;
+    font-size: clamp(6rem, 11vw, 9rem);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vista {
+    transition: none;
+  }
 }
 
 .sobre {

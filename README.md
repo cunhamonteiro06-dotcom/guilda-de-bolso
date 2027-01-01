@@ -35,4 +35,6 @@ O `npm audit` acusa o `@grpc/grpc-js`, usado pelo Firebase somente em servidores
 
 ## Créditos
 
-As regras adaptam o *System Reference Document 5.2.1*, da Wizards of the Coast LLC, sob a licença [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Projeto independente, sem ligação com a Wizards of the Coast. Letras: Jersey 10 e Atkinson Hyperlegible (SIL OFL 1.1).
+As regras adaptam o *System Reference Document 5.2.1*, da Wizards of the Coast LLC, sob a licença [CC-BY-4.0](https://creativecommons.org/licenses/by/4.0/legalcode). Projeto independente, sem ligação com a Wizards of the Coast.
+
+A arte usa desenhos do jogo Pindorama, do mesmo autor, feitos na Higgsfield. Letras: Jersey 15 e Atkinson Hyperlegible (SIL OFL 1.1).

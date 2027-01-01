@@ -22,8 +22,10 @@ export function Sobre() {
         </a>
         .
       </p>
+      <h2>Arte</h2>
+      <p>Mata, casas e personagens vêm do jogo Pindorama, do mesmo autor, com desenhos feitos na Higgsfield.</p>
       <h2>Letras</h2>
-      <p>Jersey 10 e Atkinson Hyperlegible, ambas com licença aberta SIL OFL 1.1.</p>
+      <p>Jersey 15 e Atkinson Hyperlegible, ambas com licença aberta SIL OFL 1.1.</p>
     </main>
   )
 }

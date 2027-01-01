@@ -18,6 +18,8 @@
 - Nada no repositório é segredo. O `firebaseConfig` é público por natureza.
 - `@playwright/test` fica em 1.63.0, a versão do navegador instalado no ambiente.
 
+> **Mudança durante a etapa:** a paisagem desenhada por código deu lugar à praça no estilo do Pindorama (ver a seção Arte do desenho).
+
 ## Review Focus
 
 - Link com hash desconhecido (`#/xyz`): mostra o início, não uma tela vazia.
