@@ -2,7 +2,7 @@
 
 RPG de mesa para jogar com amigos no navegador, cada um no seu celular. Uma pessoa é o mestre, que conta a história. Feito para quem nunca jogou.
 
-**Situação:** etapa 3 de 6. Dá para criar a mesa, entrar pelo código, escolher o herói, usar a ficha e rolar dados com todos vendo na hora. No site publicado isso liga quando o Firebase for configurado (abaixo). O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
+**Situação:** etapa 3 de 6. Dá para criar a mesa, entrar pelo código, escolher o herói, usar a ficha e rolar dados com todos vendo na hora. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
 
 ## Rodar no computador
 
