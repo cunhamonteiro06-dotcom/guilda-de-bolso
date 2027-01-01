@@ -32,7 +32,8 @@ const NOME_DA_MARCA: Partial<Record<Marca['id'], [entra: string, sai: string]>> 
 export const morreu = (c: Combatente) => concordar(c.lado === 'herois' ? `${c.nome} está mort{o}.` : `${c.nome} já foi derrotad{o}.`, c.trata)
 
 export const tem = (c: Combatente, ...ids: Marca['id'][]) => c.marcas.some((m) => ids.includes(m.id))
-export const indefeso = (c: Combatente) => c.morto || c.pv === 0 || tem(c, 'paralisado', 'inconsciente', 'incapacitado')
+/** Não age nem ameaça ninguém agora. */
+export const indefeso = (c: Combatente) => c.morto || !!c.oculto || c.pv === 0 || tem(c, 'paralisado', 'inconsciente', 'incapacitado')
 export const doTurno = ({ c }: Cena) => c.combatentes[c.ordem[c.vez]!]!
 export const diz = (s: Cena, e: Evento) => void s.ev.push(e)
 
@@ -183,13 +184,19 @@ export function ferir(s: Cena, alvo: Combatente, partes: { valor: number; tipo: 
     return morrer(s, alvo)
   }
   if (sobra >= alvo.pvMax) return morrer(s, alvo)
+  cair(s, alvo)
+}
+
+/** Herói com 0 de vida: inconsciente, no chão e lutando contra a morte. */
+export function cair(s: Cena, alvo: Combatente) {
   pararConcentracao(s, alvo)
+  alvo.pv = 0
   alvo.morte = { sucessos: 0, falhas: 0, estavel: false }
   alvo.marcas = [...alvo.marcas.filter((m) => m.id !== 'caido' && m.id !== 'escondido' && m.id !== 'esquiva'), { id: 'inconsciente' }, { id: 'caido' }]
   diz(s, { t: 'queda', alvo: alvo.id, texto: `${alvo.nome} caiu!` })
 }
 
-function morrer(s: Cena, alvo: Combatente) {
+export function morrer(s: Cena, alvo: Combatente) {
   pararConcentracao(s, alvo)
   Object.assign(alvo, { pv: 0, morto: true, morte: undefined, marcas: [] })
   diz(s, { t: 'morte', alvo: alvo.id, texto: alvo.lado === 'herois' ? `${alvo.nome} morreu.` : concordar(`${alvo.nome} foi derrotad{o}.`, alvo.trata) })

@@ -1,5 +1,5 @@
 import {
-  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, writeBatch,
+  addDoc, collection, deleteDoc, doc, getDoc, limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
   type DocumentReference, type Firestore, type FirestoreError, type Unsubscribe,
 } from 'firebase/firestore'
 import { subirDeNivel } from '../conteudo/criar'
@@ -8,7 +8,8 @@ import type { Personagem } from '../regras/tipos'
 import { gerarChave, gerarCodigo } from './codigo'
 import { ligacao, ligar } from './firebase'
 import type { Lancamento } from './lancamento'
-import type { Agora, Historia, Jogador, Mesa, MesaAberta, PersonagemDaMesa, Registro, Teste, Voto } from './tipos'
+import type { LutaGuardada, LutaPublica } from './arbitro'
+import type { Agora, Historia, Jogador, Mesa, MesaAberta, PedidoDeAcao, PersonagemDaMesa, Registro, Teste, Voto } from './tipos'
 import type { CenaDaAventura } from '../conteudo/aventura/tipos'
 import type { Vantagem } from '../regras/dados'
 
@@ -20,7 +21,7 @@ export class Falha extends Error {}
 
 const semPermissao = (e: unknown) => (e as FirestoreError)?.code === 'permission-denied'
 const raiz = (db: Firestore, codigo: string) => doc(db, 'mesas', codigo)
-const em = (db: Firestore, codigo: string, ...resto: [string, ...string[]]) => doc(db, 'mesas', codigo, ...resto)
+export const em = (db: Firestore, codigo: string, ...resto: [string, ...string[]]) => doc(db, 'mesas', codigo, ...resto)
 
 // ---------- Entrar ----------
 
@@ -79,6 +80,10 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
   let votos: Voto[] = []
   let historia = SEM_HISTORIA
   let temHistoria = true
+  let luta: LutaPublica | null | undefined
+  let lutaCompleta: LutaGuardada | null = null
+  let pedidos: PedidoDeAcao[] = []
+  let temLuta = true
   let erro: string | undefined
 
   const fechar = () => {
@@ -87,6 +92,10 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
     votos = []
     historia = SEM_HISTORIA
     temHistoria = true
+    luta = undefined
+    lutaCompleta = null
+    pedidos = []
+    temLuta = true
     erro = undefined
   }
 
@@ -109,7 +118,8 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
         estado: 'dentro', codigo, uid, papel: mestre ? 'mestre' : 'jogador', ...dados, chave,
         jogadores: jogadores ?? [], personagens: personagens ?? [], registro: registro ?? [],
         agora: agora ?? NADA_AGORA, votos, historia, temHistoria,
-        completa: !!(jogadores && personagens && registro && agora),
+        luta: luta ?? null, lutaCompleta, pedidos, temLuta,
+        completa: !!(jogadores && personagens && registro && agora && luta !== undefined),
       })
     }
 
@@ -129,8 +139,26 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
       publicar()
     }
 
+    const semRegrasDeLuta = (e: FirestoreError) => {
+      if (!semPermissao(e)) return falhou(e)
+      temLuta = false
+      luta = null
+      publicar()
+    }
+
     const abrir = () => {
+      const acoes = collection(db, 'mesas', codigo, 'acoes')
       daMesa.push(
+        onSnapshot(em(db, codigo, 'publico', 'combate'), (s) => {
+          luta = s.exists() ? (s.data() as LutaPublica) : null
+          publicar()
+        }, semRegrasDeLuta),
+        onSnapshot(query(acoes, mestre ? where('estado', '==', 'pendente') : where('autor', '==', uid), limit(30)), (s) => {
+          // Na ordem em que foram pedidos. O que ainda não tem hora acabou de sair deste aparelho.
+          const hora = (d: (typeof s.docs)[number]) => d.data().em?.toMillis() ?? Infinity
+          pedidos = [...s.docs].sort((a, b) => hora(a) - hora(b)).map((d) => ({ ...(d.data() as Omit<PedidoDeAcao, 'id'>), id: d.id }))
+          publicar()
+        }, semRegrasDeLuta),
         onSnapshot(em(db, codigo, 'publico', 'agora'), (s) => {
           // Sem documento, a história ainda não começou. Se for só o aparelho atrasado, o servidor corrige em seguida.
           agora = s.exists() ? (s.data() as Agora) : NADA_AGORA
@@ -160,7 +188,10 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
         daMesa.push(onSnapshot(em(db, codigo, 'segredos', 'historia'), (s) => {
           historia = s.exists() ? (s.data() as Historia) : SEM_HISTORIA
           publicar()
-        }, semRegras))
+        }, semRegras), onSnapshot(em(db, codigo, 'segredos', 'combate'), (s) => {
+          lutaCompleta = s.exists() ? (s.data() as LutaGuardada) : null
+          publicar()
+        }, semRegrasDeLuta))
         getDoc(em(db, codigo, 'segredos', 'chave')).then((d) => {
           chave = d.data()?.valor ?? null
           publicar()
@@ -201,7 +232,7 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
 // ---------- Mexer ----------
 
 /** Gravações que não travam a tela: aparecem na hora, e se o servidor recusar a pessoa é avisada. */
-function gravar(fazer: (db: Firestore, uid: string) => Promise<unknown>) {
+export function gravar(fazer: (db: Firestore, uid: string) => Promise<unknown>) {
   const feito = ligacao ? fazer(ligacao.db, ligacao.uid) : ligar().then(({ db, uid }) => fazer(db, uid))
   feito.catch((e) => {
     console.error(e)
@@ -227,7 +258,7 @@ export const mudarHeroi = (codigo: string, id: string, mudanca: Partial<Pick<Per
 export const registrar = (codigo: string, nome: string, l: Lancamento, pedido?: string) =>
   gravar((db, uid) => addDoc(collection(db, 'mesas', codigo, 'registro'), { ...l, autor: uid, nome, em: serverTimestamp(), ...(pedido && { pedido }) }))
 
-const avisar = (codigo: string, titulo: string) => registrar(codigo, 'Mestre', { tipo: 'aviso', titulo, texto: '', valor: null, d20: [], destaque: null })
+export const avisar = (codigo: string, titulo: string) => registrar(codigo, 'Mestre', { tipo: 'aviso', titulo, texto: '', valor: null, d20: [], destaque: null })
 
 function mudarTodos(codigo: string, grupo: PersonagemDaMesa[], mudar: (p: PersonagemDaMesa) => Personagem) {
   gravar((db) => {

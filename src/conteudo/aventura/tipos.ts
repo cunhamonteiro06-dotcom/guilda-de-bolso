@@ -31,7 +31,7 @@ export interface CenaDaAventura {
   pessoas?: { nome: string; quem: string; fala: string }[]
   seJogadores: { se: string; entao: string }[]
   /** `quantos` é para grupos de 3, 4 e 5 heróis. */
-  inimigos?: { monstro: string; quantos: [number, number, number]; quando: string }[]
+  inimigos?: { monstro: string; quantos: [number, number, number]; quando: string; /** Começa escondido: o mestre revela na hora certa. */ oculto?: boolean }[]
   votacao?: { pergunta: string; opcoes: (Saida & { id: string })[] }
   seguir?: Saida[]
   /** Última cena: o que dizer para encerrar. */

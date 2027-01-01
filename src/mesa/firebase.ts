@@ -21,7 +21,7 @@ export function ligar(): Promise<Ligacao> {
     const app = novo ? initializeApp(firebaseConfig!) : getApps()[0]!
     const auth = getAuth(app)
     // O que ainda não chegou ao servidor fica guardado no aparelho: fechar a página ou perder o sinal não apaga nada.
-    const db = novo ? initializeFirestore(app, { localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }) : getFirestore(app)
+    const db = novo ? initializeFirestore(app, { ignoreUndefinedProperties: true, localCache: persistentLocalCache({ tabManager: persistentMultipleTabManager() }) }) : getFirestore(app)
     if (EMULADOR && novo) {
       connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
       connectFirestoreEmulator(db, '127.0.0.1', 8080)

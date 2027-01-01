@@ -8,9 +8,9 @@ import { entre, espelhar, limitar, novaTela, vezes, type Cor, type Quadro } from
 export type Direcao = 'baixo' | 'lado' | 'cima' | 'esq'
 export type Passos = Record<Direcao, Quadro[]>
 
-interface Traje {
-  cabeca: 'elmo' | 'capuz' | 'tiara' | 'chapeu'
-  arma: 'espada' | 'adagas' | 'maca' | 'cajado'
+export interface Traje {
+  cabeca: 'elmo' | 'capuz' | 'tiara' | 'chapeu' | 'nenhuma'
+  arma: 'espada' | 'adagas' | 'maca' | 'cajado' | 'nenhuma'
   pano: Cor
   detalhe: Cor
   manto: Cor
@@ -67,7 +67,17 @@ const ESCURO: Cor = [30, 22, 26]
 const ACO: Cor = [176, 184, 190]
 const MADEIRA: Cor = [124, 82, 52]
 
-function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor): Quadro {
+/** O que um desenho extra pode usar, nas coordenadas do boneco original (19 por 26). */
+export interface Pincel {
+  por(x: number, y: number, q: Cor, luz?: number): void
+  apagar(x: number, y: number): void
+  faixa(y: number, a: number, b: number, q: Cor, l0?: number, l1?: number, borda?: boolean): void
+  /** O meio da cabeça. */
+  m: number
+  dir: Exclude<Direcao, 'esq'>
+}
+
+export function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor, extra?: (p: Pincel) => void): Quadro {
   const L = base.c.width + LADO * 2
   const A = base.c.height + TOPO
   const [c, g] = novaTela(L, A)
@@ -184,7 +194,7 @@ function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor)
     cabelo(7, -6, 6)
     if (costas) for (let y = 8; y < 14; y++) cabelo(y, -5, 5)
     else for (let y = 8; y < 13; y++) { por(m - 5, y, t.cabelo, 1.2); if (dir === 'baixo') por(m + 5, y, t.cabelo, 0.8); else { por(m - 4, y, t.cabelo, 1.1); por(m - 3, y, t.cabelo, 0.95) } }
-  } else {
+  } else if (t.cabeca === 'chapeu') {
     // a ponta do chapéu cai para um lado
     const ponta = [[-8, 3, 4], [-7, 2, 4], [-6, 1, 4], [-5, 0, 3], [-4, -1, 3], [-3, -2, 3], [-2, -2, 3], [-1, -3, 3], [0, -3, 4], [1, -4, 4], [2, -4, 4]] as const
     for (const [y, a, b] of ponta) faixa(y, m + a, m + b, t.manto, 1.35, 0.72)
@@ -217,11 +227,12 @@ function vestir(base: Quadro, dir: Exclude<Direcao, 'esq'>, t: Traje, pele: Cor)
   } else if (t.arma === 'maca') {
     for (let y = 15; y < 23; y++) por(mao - 1, y, MADEIRA, 1.1)
     for (let y = 10; y < 15; y++) for (let x = -3; x <= 1; x++) if (Math.hypot(x + 1, y - 12) < 2.6) por(mao + x, y, t.detalhe, 1.2 - (x + 3) * 0.12 - (y - 10) * 0.05)
-  } else {
+  } else if (t.arma === 'cajado') {
     for (let y = 2; y < 25; y++) por(mao - 1, y, MADEIRA, y % 5 === 0 ? 0.8 : 1.1)
     for (let y = -3; y < 2; y++) for (let x = -3; x <= 1; x++) { const r = Math.hypot(x + 1, y + 1); if (r < 2.6) por(mao + x, y, r < 1.3 ? [226, 255, 250] : [92, 206, 214]) }
   }
 
+  extra?.({ por, apagar, faixa, m, dir })
   for (let i = 0; i < d.length; i++) d[i] = limitar(d[i]!, 0, 255)
   g.putImageData(im, 0, 0)
   return { c, ox: base.ox + LADO, oy: base.oy + TOPO }

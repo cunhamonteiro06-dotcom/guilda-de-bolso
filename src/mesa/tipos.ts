@@ -1,6 +1,8 @@
 import type { IdDeLugar } from '../conteudo/aventura/lugares'
 import type { Vantagem } from '../regras/dados'
 import type { Atributo, Pericia, Personagem } from '../regras/tipos'
+import type { Acao } from '../regras/combate-tipos'
+import type { LutaGuardada, LutaPublica } from './arbitro'
 import type { Lancamento } from './lancamento'
 
 export interface Jogador {
@@ -70,6 +72,15 @@ export interface Historia {
   notas: string
 }
 
+/** O que um jogador pediu para fazer na luta. Some da fila quando é feito. */
+export interface PedidoDeAcao {
+  id: string
+  autor: string
+  acao: Acao
+  estado: 'pendente' | 'recusada'
+  motivo: string | null
+}
+
 export interface MesaAberta {
   estado: 'dentro'
   codigo: string
@@ -87,6 +98,14 @@ export interface MesaAberta {
   historia: Historia
   /** Falso quando o banco ainda está com regras antigas: a mesa funciona, mas sem a história. */
   temHistoria: boolean
+  /** A luta em andamento, como todos veem. */
+  luta: LutaPublica | null
+  /** A luta inteira: só o mestre recebe. */
+  lutaCompleta: LutaGuardada | null
+  /** O jogador recebe os próprios pedidos; o mestre, a fila. */
+  pedidos: PedidoDeAcao[]
+  /** Falso quando o banco ainda não tem as regras do combate. */
+  temLuta: boolean
   /** As listas já chegaram do servidor. */
   completa: boolean
 }

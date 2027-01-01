@@ -21,6 +21,9 @@ export const NOITE: Clima = {
   piso: [0, 0.013, 0.017], som: [0.7, 1.03, 1.08], alto: [1.12, 1, 0.84],
 }
 
+/** Tabuleiro: mais claro e sem escurecer as bordas, para ninguém sumir no canto. */
+export const LUTA: Clima = { ...NOITE, ganho: 1.24, halo: 0.34, vin: 0.16 }
+
 const VERTICE =
   'attribute vec2 a;varying vec2 v;void main(){v=vec2(a.x*.5+.5,.5-a.y*.5);gl_Position=vec4(a,0.,1.);}'
 const PIXEL = `

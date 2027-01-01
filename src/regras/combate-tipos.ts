@@ -1,5 +1,5 @@
 import type { Trata } from './concordancia'
-import type { Ataque, Atributo, Conjuracao, PorAtributo, TipoDeDano } from './tipos'
+import type { Ataque, Atributo, Classe, Conjuracao, PorAtributo, TipoDeDano, Visual } from './tipos'
 
 // Tudo aqui é texto, número, lista ou objeto simples: vai e volta do banco sem conversão.
 
@@ -11,7 +11,10 @@ export interface Ponto {
 export interface Mapa {
   largura: number
   altura: number
+  /** Não passa e não deixa ver. */
   parede(x: number, y: number): boolean
+  /** Não passa, mas dá para ver e atirar por cima. */
+  baixo?(x: number, y: number): boolean
 }
 
 export type Condicao =
@@ -38,8 +41,12 @@ export interface Marca {
 export type TipoDeCriatura = 'humanoide' | 'morto-vivo' | 'fera' | 'gigante'
 export type Traco = 'tatica-de-bando' | 'fortitude-morta-viva' | 'nao-dorme' | 'sorte' | 'coragem' | 'resistencia-ana'
 
+/** Como desenhar. */
+export type Figura = { de: 'heroi'; classe: Classe; visual: Visual } | { de: 'monstro'; id: string }
+
 export interface Combatente {
   id: string
+  figura: Figura
   nome: string
   trata: Trata
   lado: 'herois' | 'monstros'
@@ -78,6 +85,10 @@ export interface Combatente {
   marcas: Marca[]
   concentracao?: string
   pocoes: number
+  /** Ainda não apareceu: não joga nem é alvo até o mestre revelar. */
+  oculto?: boolean
+  /** O que dá para ver do estado de um monstro, no lugar dos números. */
+  situacao?: 'inteiro' | 'ferido' | 'grave'
 }
 
 export interface Turno {

@@ -2,7 +2,7 @@ import { magia, type Efeito, type Magia } from '../conteudo/magias'
 import type { Acao, Combatente, Marca, Ponto } from './combate-tipos'
 import { gastarAcao, gastarBonus } from './gastos'
 import { lerDados } from './dados'
-import { distancia, naArea, ve } from './espaco'
+import { barrado, distancia, naArea, ocupa, ve } from './espaco'
 import { desmarcar, diz, ferir, marcar, morreu, pararConcentracao, Recusa, resistir, rolarAcerto, rolarDano, sarar, tem, type Cena } from './motor'
 
 type Pedido = Extract<Acao, { t: 'magia' }>
@@ -26,7 +26,7 @@ function escolherAlvos(s: Cena, eu: Combatente, m: Magia, a: Pedido, mais: numbe
   const ofensiva = m.efeito.t === 'ataque' || m.efeito.t === 'certeiro' || m.efeito.t === 'resistir' || m.efeito.t === 'arma-espiritual'
   return ids.map((id) => {
     const alvo = s.c.combatentes[id]
-    if (!alvo) throw new Recusa('Esse alvo não está na luta.')
+    if (!alvo || alvo.oculto) throw new Recusa('Esse alvo não está na luta.')
     if (alvo.morto) throw new Recusa(morreu(alvo))
     if (ofensiva && alvo === eu) throw new Recusa('Escolha outro alvo.')
     if (distancia(eu, alvo) > m.alcance) throw new Recusa(`${alvo.nome} está fora do alcance.`)
@@ -40,7 +40,7 @@ export function atingidos(s: Pick<Cena, 'c' | 'mapa'>, eu: Combatente, e: Extrac
   const area = e.area!
   const origem = area.forma === 'esfera' ? ponto : eu
   return Object.values(s.c.combatentes).filter(
-    (o) => !o.morto && (area.forma === 'esfera' || o !== eu) && !(e.soInimigos && o.lado === eu.lado) && naArea(area, eu, ponto, o) && ve(s.mapa, origem, o),
+    (o) => ocupa(o) && (area.forma === 'esfera' || o !== eu) && !(e.soInimigos && o.lado === eu.lado) && naArea(area, eu, ponto, o) && ve(s.mapa, origem, o),
   )
 }
 
@@ -50,8 +50,7 @@ function empurrar(s: Cena, de: Ponto, alvo: Combatente, quadrados: number) {
   for (let i = 0; i < quadrados; i++) {
     const x = alvo.x + dx
     const y = alvo.y + dy
-    const fora = x < 0 || y < 0 || x >= s.mapa.largura || y >= s.mapa.altura
-    if (fora || s.mapa.parede(x, y) || Object.values(s.c.combatentes).some((o) => o !== alvo && !o.morto && o.x === x && o.y === y)) return
+    if (barrado(s.mapa, x, y) || Object.values(s.c.combatentes).some((o) => o !== alvo && ocupa(o) && o.x === x && o.y === y)) return
     alvo.x = x
     alvo.y = y
   }

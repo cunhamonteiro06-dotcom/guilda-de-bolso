@@ -73,7 +73,7 @@ export function sugerir(c: Combate, mapa: Mapa): Acao {
   if (indefeso(eu)) return passar
   if (tem(eu, 'caido') && c.turno.movimento >= Math.floor(eu.deslocamento / 2)) return { t: 'levantar', autor: eu.id }
 
-  const inimigos = Object.values(c.combatentes).filter((o) => o.lado !== eu.lado && !o.morto && o.pv > 0)
+  const inimigos = Object.values(c.combatentes).filter((o) => o.lado !== eu.lado && ocupa(o) && o.pv > 0)
   if (!inimigos.length) return passar
   const ajuda = apoio(c, eu, inimigos, mapa)
   if (ajuda) return ajuda

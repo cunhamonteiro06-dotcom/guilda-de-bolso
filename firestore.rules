@@ -49,26 +49,34 @@ service cloud.firestore {
           && texto(request.resource.data.valor, 14, 14);
       }
 
-      // O andamento da história, com as dificuldades e as notas do mestre.
-      match /segredos/historia {
-        allow get: if ehMestre(codigo);
-        allow write: if ehMestre(codigo)
-          && request.resource.data.keys().hasOnly(['cena', 'vistas', 'escolhas', 'cd', 'notas'])
-          && (request.resource.data.cena == null || texto(request.resource.data.cena, 1, 40))
-          && request.resource.data.vistas is list && request.resource.data.vistas.size() <= 100
-          && request.resource.data.escolhas is map && request.resource.data.escolhas.size() <= 100
-          && (request.resource.data.cd == null || inteiro(request.resource.data.cd, 1, 40))
-          && texto(request.resource.data.notas, 0, 20000);
+      // Tudo que só o mestre sabe: o andamento da história, as notas, a luta completa.
+      // A chave tem regra própria, acima: nem o mestre pode trocá-la.
+      match /segredos/{id} {
+        allow get, write: if ehMestre(codigo) && id != 'chave';
       }
 
-      // O que está acontecendo agora: a cena, o teste pedido e a votação.
-      match /publico/agora {
+      // O que todos da mesa veem acontecendo: a cena, o teste pedido, a votação, a luta.
+      // A história só aceita estes campos, para uma dificuldade não escapar por engano.
+      match /publico/{id} {
         allow get: if ehMembro(codigo);
-        allow write: if ehMestre(codigo)
-          && request.resource.data.keys().hasOnly(['cena', 'pedido', 'votacao'])
-          && (request.resource.data.cena == null || request.resource.data.cena is map)
-          && (request.resource.data.pedido == null || request.resource.data.pedido is map)
-          && (request.resource.data.votacao == null || request.resource.data.votacao is map);
+        allow create, update: if ehMestre(codigo)
+          && (id != 'agora' || request.resource.data.keys().hasOnly(['cena', 'pedido', 'votacao']));
+        allow delete: if ehMestre(codigo);
+      }
+
+      // Pedidos dos jogadores na luta. O aparelho do mestre responde a cada um.
+      match /acoes/{id} {
+        allow read: if ehMestre(codigo) || (ehJogador(codigo) && resource.data.autor == request.auth.uid);
+        allow create: if ehJogador(codigo)
+          && request.resource.data.keys().hasOnly(['autor', 'acao', 'estado', 'motivo', 'em'])
+          && request.resource.data.autor == request.auth.uid
+          && request.resource.data.acao is map && request.resource.data.acao.size() <= 10
+          && request.resource.data.estado == 'pendente'
+          && request.resource.data.motivo == null
+          && request.resource.data.em == request.time;
+        allow update: if ehMestre(codigo)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['estado', 'motivo']);
+        allow delete: if ehMestre(codigo);
       }
 
       match /votos/{uid} {

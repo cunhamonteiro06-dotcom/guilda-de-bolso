@@ -19,7 +19,7 @@ const TRACOS_DE_HEROI: Record<string, Traco> = { 'nao-dorme': 'nao-dorme', sorte
 export function combatenteDoHeroi(id: string, p: Personagem, { x, y }: Ponto): Combatente {
   const f = calcularFicha(p)
   return {
-    id, nome: p.nome, trata: p.trata, lado: 'herois', tipo: 'humanoide', x, y,
+    id, figura: { de: 'heroi', classe: p.classe, visual: p.visual }, nome: p.nome, trata: p.trata, lado: 'herois', tipo: 'humanoide', x, y,
     pv: p.pv, pvMax: f.pvMax, morto: false,
     ...(p.pv === 0 && { morte: { sucessos: 0, falhas: 0, estavel: true } }),
     ca: f.ca, nivel: p.nivel, modificadores: f.modificadores, salvaguardas: f.salvaguardas,
@@ -41,7 +41,7 @@ export function combatenteDoMonstro(id: string, m: Monstro, { x, y }: Ponto, nom
   const salvaguardas = { ...mod }
   for (const a of m.treino ?? []) salvaguardas[a] += 2
   return {
-    id, nome, trata: m.trata ?? 'ele', lado: 'monstros', tipo: m.tipo, x, y,
+    id, figura: { de: 'monstro', id: m.id }, nome, trata: m.trata ?? 'ele', lado: 'monstros', tipo: m.tipo, x, y,
     pv: m.pv, pvMax: m.pv, morto: false, ca: m.ca, nivel: 1, modificadores: mod, salvaguardas,
     furtividade: m.furtividade ?? mod.des, medicina: mod.sab, iniciativa: mod.des, deslocamento: m.deslocamento,
     ataques: m.ataques, ataquesPorAcao: m.ataquesPorAcao ?? 1, critico: 20,
@@ -51,7 +51,7 @@ export function combatenteDoMonstro(id: string, m: Monstro, { x, y }: Ponto, nom
   }
 }
 
-const novoTurno = (c: Combatente): Turno => ({
+export const novoTurno = (c: Combatente): Turno => ({
   acao: true, bonus: true, andou: false, ataques: 0, furtivo: true, espacoGasto: false,
   movimento: tem(c, 'contido', 'paralisado', 'inconsciente') ? 0 : Math.max(0, c.deslocamento - (tem(c, 'lento') ? 2 : 0)),
   devendoTeste: !!c.morte && !c.morte.estavel,
@@ -69,7 +69,7 @@ export function iniciarCombate(quem: Combatente[], sortear: Sorteio = sorteioRea
 
 const buscar = (s: Cena, id: string) => {
   const c = s.c.combatentes[id]
-  if (!c) throw new Recusa('Esse alvo não está na luta.')
+  if (!c || c.oculto) throw new Recusa('Esse alvo não está na luta.')
   return c
 }
 
@@ -200,7 +200,7 @@ function passar(s: Cena, eu: Combatente) {
   do {
     s.c.vez = (s.c.vez + 1) % s.c.ordem.length
     if (s.c.vez === 0) s.c.rodada++
-  } while (doTurno(s).morto || doTurno(s).morte?.estavel)
+  } while (doTurno(s).morto || doTurno(s).oculto || doTurno(s).morte?.estavel)
 
   const prox = doTurno(s)
   vencerPrazos(s, prox.id, 'inicio')
@@ -209,7 +209,7 @@ function passar(s: Cena, eu: Combatente) {
   diz(s, { t: 'turno', autor: prox.id, texto: `Vez de ${prox.nome}.` })
 }
 
-function conferirFim(s: Cena) {
+export function conferirFim(s: Cena) {
   if (s.c.fim) return
   const todos = Object.values(s.c.combatentes)
   const dePe = (lado: Combatente['lado']) => todos.some((c) => c.lado === lado && !c.morto && c.pv > 0)
@@ -254,6 +254,7 @@ export function executar(combate: Combate, acao: Acao, mapa: Mapa, sortear: Sort
       case 'estabilizar': socorrer(s, eu, acao.alvo); break
       case 'morte': testarMorte(s, eu); break
       case 'passar': passar(s, eu); break
+      default: throw new Recusa('Essa ação não existe.')
     }
     conferirFim(s)
     return { ok: true, combate: s.c, eventos: s.ev }

@@ -143,7 +143,7 @@ export const SINO: Aventura = {
       ],
       inimigos: [
         { monstro: 'zumbi', quantos: [1, 1, 2], quando: 'Sai da cova logo no começo.' },
-        { monstro: 'rato-gigante', quantos: [1, 2, 2], quando: 'Saem do buraco no segundo turno.' },
+        { monstro: 'rato-gigante', quantos: [1, 2, 2], quando: 'Começam escondidos. Revele no segundo turno, saindo do buraco.', oculto: true },
       ],
       seguir: [
         { texto: 'Seguir o rastro dos ladrões na mata', vai: 'trilha' },

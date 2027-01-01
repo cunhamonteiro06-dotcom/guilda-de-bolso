@@ -39,7 +39,7 @@ function chao(x: number, y: number): Cor {
 }
 
 /** Acende as janelas: o vidro escuro vira luz de vela, a moldura fica. */
-function acender(casa: Quadro, janelas: readonly (readonly [number, number, number, number])[]): Quadro {
+export function acender(casa: Quadro, janelas: readonly (readonly [number, number, number, number])[]): Quadro {
   const [c, g] = novaTela(casa.c.width, casa.c.height)
   g.drawImage(casa.c, 0, 0)
   for (const [x0, y0, x1, y1] of janelas) {
@@ -56,7 +56,7 @@ function acender(casa: Quadro, janelas: readonly (readonly [number, number, numb
 }
 
 /** A torre de onde o sino foi roubado, feita com a pedra e a telha do casarão. */
-function torre(folha: Folha): Quadro {
+export function torre(folha: Folha): Quadro {
   const fonte = folha.casarao[0]!.c
   const L = 62
   const A = 126

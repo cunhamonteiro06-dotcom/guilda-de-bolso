@@ -71,8 +71,22 @@ function sombra(g: Ctx, x: number, y: number, raio: number) {
   }
 }
 
+/** Peça que se mexe entre um quadro e outro. */
+export interface Movel extends Omit<Coisa, 'quadros' | 'qps'> {
+  quadro: Quadro
+  /** Caído no chão. */
+  deitado?: boolean
+  alfa?: number
+}
+
+export interface Extras {
+  moveis?: Movel[]
+  /** Desenha por cima do chão e por baixo de todo mundo, nas coordenadas da cena. */
+  noChao?: (g: Ctx) => void
+}
+
 /** Prepara a cena para uma câmera fixa e devolve a função que pinta cada instante. */
-export function prepararCena(cena: Cena, cam: Camera): (g: Ctx, tempo: number) => void {
+export function prepararCena(cena: Cena, cam: Camera): (g: Ctx, tempo: number, extras?: Extras) => void {
   const { largura: L, altura: A } = cam
   const ox = Math.round(cam.x - L / 2)
   const oy = Math.round(cam.y - A / 2)
@@ -88,13 +102,36 @@ export function prepararCena(cena: Cena, cam: Camera): (g: Ctx, tempo: number) =
   const [luz, lg] = novaTela(L, A)
   const nevoa = texturaDaNevoa()
 
-  return (g, tempo) => {
+  const pintarMovel = (g: Ctx, { quadro: q, x, y, deitado, alfa = 1 }: Movel) => {
+    g.globalAlpha = alfa
+    if (deitado) {
+      g.save()
+      g.translate(Math.round(x - ox), Math.round(y - oy) - 5)
+      g.rotate(Math.PI / 2)
+      g.drawImage(q.c, -Math.round(q.oy * 0.62), -q.ox)
+      g.restore()
+    } else g.drawImage(q.c, Math.round(x - q.ox - ox), Math.round(y - q.oy - oy))
+    g.globalAlpha = 1
+  }
+
+  return (g, tempo, { moveis = [], noChao } = {}) => {
     g.drawImage(chao, 0, 0)
+    if (noChao) {
+      g.save()
+      g.translate(-ox, -oy)
+      noChao(g)
+      g.restore()
+    }
     for (const c of visiveis) if (c.sombra) sombra(g, c.x - ox, c.y - oy, c.sombra)
+    for (const m of moveis) if (m.sombra && !m.deitado) sombra(g, m.x - ox, m.y - oy, m.sombra)
+    // As duas listas já vêm em ordem de profundidade: intercala.
+    const fila = [...moveis].sort((a, b) => a.y - b.y)
     for (const c of visiveis) {
+      while (fila[0] && fila[0].y < c.y) pintarMovel(g, fila.shift()!)
       const q = c.quadros[c.qps ? Math.floor(tempo * c.qps) % c.quadros.length : 0]!
       g.drawImage(q.c, Math.round(c.x - q.ox - ox), Math.round(c.y - q.oy - oy))
     }
+    for (const m of fila) pintarMovel(g, m)
 
     for (const [vel, forca, k] of [[7, 0.5, 1], [-4, 0.3, 1.35]] as const) {
       g.globalAlpha = Math.min(1, forca * (cena.nevoa ?? 1))

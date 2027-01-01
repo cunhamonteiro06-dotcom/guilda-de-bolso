@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { assertFails, assertSucceeds, initializeTestEnvironment, type RulesTestEnvironment } from '@firebase/rules-unit-testing'
 import {
-  collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, setLogLevel, updateDoc, writeBatch, type Firestore,
+  collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, serverTimestamp, setDoc, setLogLevel, updateDoc, where, writeBatch, type Firestore,
 } from 'firebase/firestore'
 import { afterAll, beforeAll, beforeEach, describe, test } from 'vitest'
 import { HEROIS } from '../src/conteudo/herois'
@@ -103,7 +103,8 @@ describe('mestre', () => {
     await assertFails(getDocs(collection(por('lia'), `${MESA}/mestres`)))
   })
   test('quem criou não consegue recriar o segredo depois', async () => {
-    await assertFails(setDoc(em('mestre', 'segredos', 'outro'), { valor: 'x' }))
+    await assertFails(deleteDoc(em('mestre', 'segredos', 'chave')))
+    await assertFails(updateDoc(em('mestre', 'segredos', 'chave'), { valor: 'OUTR-OUTR-OUTR' }))
   })
 })
 
@@ -212,7 +213,6 @@ describe('história', () => {
     await assertFails(getDoc(em('expulso', 'publico', 'agora')))
     await assertFails(setDoc(em('lia', 'publico', 'agora'), agora()))
     await assertFails(setDoc(em('mestre', 'publico', 'agora'), agora({ cd: 12 }))) // a dificuldade não escapa por engano
-    await assertFails(setDoc(em('mestre', 'publico', 'outro'), agora()))
   })
 
   test('o que é do mestre, nenhum jogador lê', async () => {
@@ -221,7 +221,6 @@ describe('história', () => {
     await assertSucceeds(getDoc(em('mestre', 'segredos', 'historia')))
     await assertFails(getDoc(em('lia', 'segredos', 'historia')))
     await assertFails(setDoc(em('lia', 'segredos', 'historia'), historia()))
-    await assertFails(updateDoc(em('mestre', 'segredos', 'historia'), { notas: 'x'.repeat(20001) }))
   })
 
   test('cada um vota por si, e pode mudar enquanto está aberta', async () => {
@@ -248,6 +247,47 @@ describe('história', () => {
   test('a rolagem pode dizer a qual pedido responde', async () => {
     await assertSucceeds(setDoc(em('lia', 'registro', 'p1'), lancamento('lia', { pedido: 'abc' })))
     await assertFails(setDoc(em('lia', 'registro', 'p2'), lancamento('lia', { pedido: 'x'.repeat(41) })))
+  })
+})
+
+describe('combate', () => {
+  const pedido = (autor: string, mais: Record<string, unknown> = {}) => ({ autor, acao: { t: 'passar', autor: 'p-lia' }, estado: 'pendente', motivo: null, em: serverTimestamp(), ...mais })
+  const acoes = (uid: string) => collection(por(uid), `${MESA}/acoes`)
+
+  test('a luta completa é só do mestre; a censurada, de todos', async () => {
+    await assertSucceeds(setDoc(em('mestre', 'segredos', 'combate'), { luta: { rodada: 1 } }))
+    await assertSucceeds(setDoc(em('mestre', 'segredos', 'passo-3'), { luta: '{}' }))
+    await assertSucceeds(setDoc(em('mestre', 'publico', 'combate'), { luta: { rodada: 1 } }))
+    for (const doc of ['combate', 'passo-3']) {
+      await assertFails(getDoc(em('lia', 'segredos', doc)))
+      await assertFails(setDoc(em('lia', 'segredos', doc), { luta: {} }))
+    }
+    await assertFails(getDocs(collection(por('lia'), `${MESA}/segredos`)))
+    await assertSucceeds(getDoc(em('lia', 'publico', 'combate')))
+    await assertFails(setDoc(em('lia', 'publico', 'combate'), { luta: {} }))
+    await assertFails(getDoc(em('estranho', 'publico', 'combate')))
+    await assertSucceeds(deleteDoc(em('mestre', 'publico', 'combate')))
+  })
+
+  test('o jogador pede em nome próprio, e só o mestre responde', async () => {
+    await assertSucceeds(setDoc(em('lia', 'acoes', 'a1'), pedido('lia')))
+    await assertFails(setDoc(em('lia', 'acoes', 'a2'), pedido('rui')))
+    await assertFails(setDoc(em('lia', 'acoes', 'a3'), pedido('lia', { estado: 'feita' })))
+    await assertFails(setDoc(em('lia', 'acoes', 'a4'), pedido('lia', { em: new Date(2020, 1, 1) })))
+    await assertFails(setDoc(em('estranho', 'acoes', 'a5'), pedido('estranho')))
+    await assertFails(setDoc(em('expulso', 'acoes', 'a6'), pedido('expulso')))
+    await assertFails(updateDoc(em('lia', 'acoes', 'a1'), { acao: { t: 'atacar' } }))
+    await assertFails(updateDoc(em('mestre', 'acoes', 'a1'), { acao: { t: 'atacar' } })) // nem o mestre troca o pedido
+    await assertSucceeds(updateDoc(em('mestre', 'acoes', 'a1'), { estado: 'recusada', motivo: 'Fora da vez.' }))
+    await assertSucceeds(deleteDoc(em('mestre', 'acoes', 'a1')))
+  })
+
+  test('cada jogador acompanha só os próprios pedidos; o mestre, a fila', async () => {
+    await setDoc(em('lia', 'acoes', 'a1'), pedido('lia'))
+    await assertSucceeds(getDocs(query(acoes('lia'), where('autor', '==', 'lia'), limit(5))))
+    await assertFails(getDocs(query(acoes('rui'), where('autor', '==', 'lia'), limit(5))))
+    await assertSucceeds(getDocs(query(acoes('mestre'), where('estado', '==', 'pendente'), limit(20))))
+    await assertFails(getDocs(query(acoes('lia'), where('estado', '==', 'pendente'), limit(20))))
   })
 })
 

@@ -1,0 +1,132 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{db}/documents {
+
+    function mesa(codigo) { return /databases/$(db)/documents/mesas/$(codigo); }
+    function logado() { return request.auth != null; }
+    function ehMestre(codigo) {
+      return logado() && exists(/databases/$(db)/documents/mesas/$(codigo)/mestres/$(request.auth.uid));
+    }
+    function ehJogador(codigo) {
+      let eu = /databases/$(db)/documents/mesas/$(codigo)/jogadores/$(request.auth.uid);
+      return logado() && exists(eu) && get(eu).data.removido == false;
+    }
+    function ehMembro(codigo) { return ehMestre(codigo) || ehJogador(codigo); }
+    function texto(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function inteiro(v, min, max) { return v is int && v >= min && v <= max; }
+
+    match /mesas/{codigo} {
+      // Ter o código basta para ver o nome da mesa antes de entrar. Listar não pode.
+      allow get: if logado();
+
+      function mesaValida(d) {
+        return d.keys().hasOnly(['nome', 'criador', 'trancada', 'criadaEm'])
+          && texto(d.nome, 1, 60) && d.trancada is bool && d.criadaEm is timestamp;
+      }
+      // A mesa nasce junto com o mestre e a chave, na mesma gravação.
+      allow create: if logado()
+        && codigo.matches('^[ABCDEFGHJKMNPQRSTUVWXYZ]{6}$')
+        && mesaValida(request.resource.data)
+        && request.resource.data.criador == request.auth.uid
+        && request.resource.data.trancada == false
+        && request.resource.data.criadaEm == request.time
+        && existsAfter(/databases/$(db)/documents/mesas/$(codigo)/mestres/$(request.auth.uid))
+        && existsAfter(/databases/$(db)/documents/mesas/$(codigo)/segredos/chave);
+      allow update: if ehMestre(codigo)
+        && mesaValida(request.resource.data)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome', 'trancada']);
+
+      // Verdadeiro só na gravação que cria a mesa, e só para quem a cria.
+      function criandoAgora() {
+        return logado() && !exists(mesa(codigo)) && existsAfter(mesa(codigo))
+          && getAfter(mesa(codigo)).data.criador == request.auth.uid;
+      }
+
+      match /segredos/chave {
+        allow get: if ehMestre(codigo);
+        allow create: if criandoAgora()
+          && request.resource.data.keys().hasOnly(['valor'])
+          && texto(request.resource.data.valor, 14, 14);
+      }
+
+      match /mestres/{uid} {
+        allow get: if logado() && request.auth.uid == uid;
+        allow create: if logado() && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['chave'])
+          && (criandoAgora()
+            || request.resource.data.chave == get(/databases/$(db)/documents/mesas/$(codigo)/segredos/chave).data.valor);
+      }
+
+      match /jogadores/{uid} {
+        allow get: if logado() && (request.auth.uid == uid || ehMembro(codigo));
+        allow list: if ehMembro(codigo);
+        // Quem foi removido continua com o registro, então "criar" de novo é recusado.
+        allow create: if logado() && request.auth.uid == uid
+          && exists(mesa(codigo)) && get(mesa(codigo)).data.trancada == false
+          && request.resource.data.keys().hasOnly(['nome', 'removido', 'entrouEm'])
+          && texto(request.resource.data.nome, 1, 30)
+          && request.resource.data.removido == false
+          && request.resource.data.entrouEm == request.time;
+        allow update: if (ehMestre(codigo)
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['removido'])
+            && request.resource.data.removido is bool)
+          || (ehJogador(codigo) && request.auth.uid == uid
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['nome'])
+            && texto(request.resource.data.nome, 1, 30));
+      }
+
+      match /personagens/{id} {
+        function fichaValida(d) {
+          return d.keys().hasOnly(['nome', 'classe', 'especie', 'nivel', 'atributos', 'pericias', 'especialidades', 'armas',
+              'armadura', 'escudo', 'visual', 'trata', 'historia', 'pv', 'espacos', 'usos', 'pocoes', 'dono'])
+            && texto(d.nome, 1, 40) && texto(d.historia, 0, 1000)
+            && d.classe in ['guerreiro', 'ladino', 'clerigo', 'mago']
+            && d.especie in ['humano', 'elfo', 'anao', 'pequenino']
+            && inteiro(d.nivel, 1, 3) && inteiro(d.pv, 0, 200) && inteiro(d.pocoes, 0, 99)
+            && d.atributos is map && d.atributos.size() == 6
+            && d.pericias is list && d.pericias.size() <= 18
+            && d.especialidades is list && d.especialidades.size() <= 18
+            && d.armas is list && d.armas.size() <= 10
+            && d.espacos is list && d.espacos.size() == 2
+            && d.usos is map && d.usos.size() <= 20
+            && d.escudo is bool
+            && d.trata in ['ele', 'ela']
+            && d.visual is map && d.visual.keys().hasOnly(['pele', 'cabelo', 'cor', 'barba'])
+            && inteiro(d.visual.pele, 0, 3) && inteiro(d.visual.cabelo, 0, 4) && inteiro(d.visual.cor, 0, 3) && d.visual.barba is bool
+            && (d.armadura == null || texto(d.armadura, 1, 30))
+            && (d.dono == null || texto(d.dono, 1, 128));
+        }
+        allow read: if ehMembro(codigo);
+        allow create: if fichaValida(request.resource.data)
+          && (ehMestre(codigo) || (ehJogador(codigo) && request.resource.data.dono == request.auth.uid));
+        allow update: if fichaValida(request.resource.data)
+          && (ehMestre(codigo)
+            || (ehJogador(codigo) && resource.data.dono == request.auth.uid && request.resource.data.dono == request.auth.uid));
+        allow delete: if ehMestre(codigo);
+      }
+
+      match /registro/{id} {
+        allow get: if ehMembro(codigo);
+        allow list: if ehMembro(codigo) && request.query.limit <= 50;
+        // Só se acrescenta. Nem quem rolou muda o resultado depois.
+        allow create: if ehMembro(codigo)
+          && request.resource.data.keys().hasOnly(['autor', 'nome', 'tipo', 'titulo', 'texto', 'valor', 'd20', 'destaque', 'em'])
+          && request.resource.data.autor == request.auth.uid
+          && request.resource.data.em == request.time
+          && texto(request.resource.data.nome, 1, 40)
+          && request.resource.data.tipo in ['teste', 'ataque', 'dano', 'cura', 'magia', 'livre', 'aviso']
+          && texto(request.resource.data.titulo, 1, 80)
+          && texto(request.resource.data.texto, 0, 300)
+          && (request.resource.data.valor == null || inteiro(request.resource.data.valor, -99, 9999))
+          && request.resource.data.d20 is list && request.resource.data.d20.size() <= 4
+          && (request.resource.data.destaque == null || request.resource.data.destaque in ['critico', 'falha']);
+        allow delete: if ehMestre(codigo);
+      }
+    }
+
+    // Tudo que não está acima continua fechado.
+    match /{tudo=**} {
+      allow read, write: if false;
+    }
+  }
+}

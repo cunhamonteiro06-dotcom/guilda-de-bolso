@@ -5,7 +5,9 @@ export const distancia = (a: Ponto, b: Ponto) => Math.max(Math.abs(a.x - b.x), M
 
 export const metros = (quadrados: number) => `${String(quadrados * 1.5).replace('.', ',')} m`
 
-export const ocupa = (c: Combatente) => !c.morto
+export const ocupa = (c: Combatente) => !c.morto && !c.oculto
+/** Nada pode parar aqui: fora do mapa, parede ou obstáculo baixo. */
+export const barrado = (m: Mapa, x: number, y: number) => x < 0 || y < 0 || x >= m.largura || y >= m.altura || m.parede(x, y) || !!m.baixo?.(x, y)
 export const deixaPassar = (de: Combatente, outro: Combatente) => outro.morto || outro.pv === 0 || outro.lado === de.lado
 
 const VIZINHOS = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1]] as const
@@ -14,12 +16,11 @@ export const chaveDoPonto = (x: number, y: number) => `${x},${y}`
 /** Quantos quadrados custa chegar a cada lugar, contornando paredes e inimigos. */
 export function caminhos(combate: Combate, id: string, mapa: Mapa): Map<string, number> {
   const eu = combate.combatentes[id]!
-  const barrado = new Set(
+  const inimigos = new Set(
     Object.values(combate.combatentes)
       .filter((o) => o.id !== id && ocupa(o) && !deixaPassar(eu, o))
       .map((o) => chaveDoPonto(o.x, o.y)),
   )
-  const parede = (x: number, y: number) => x < 0 || y < 0 || x >= mapa.largura || y >= mapa.altura || mapa.parede(x, y)
   const custo = new Map([[chaveDoPonto(eu.x, eu.y), 0]])
   const fila: [number, number, number][] = [[eu.x, eu.y, 0]]
   for (let i = 0; i < fila.length; i++) {
@@ -28,8 +29,8 @@ export function caminhos(combate: Combate, id: string, mapa: Mapa): Map<string, 
       const X = x + dx
       const Y = y + dy
       const k = chaveDoPonto(X, Y)
-      if (custo.has(k) || parede(X, Y) || barrado.has(k)) continue
-      if (dx && dy && (parede(X, y) || parede(x, Y))) continue // não corta quina
+      if (custo.has(k) || barrado(mapa, X, Y) || inimigos.has(k)) continue
+      if (dx && dy && (barrado(mapa, X, y) || barrado(mapa, x, Y))) continue // não corta quina
       custo.set(k, n + 1)
       fila.push([X, Y, n + 1])
     }

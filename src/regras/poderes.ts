@@ -1,7 +1,7 @@
 import { HABILIDADES, habilidade } from '../conteudo/habilidades'
 import { MAGIAS } from '../conteudo/magias'
 import type { Acao, Combatente } from './combate-tipos'
-import { distancia, ve } from './espaco'
+import { distancia, ocupa, ve } from './espaco'
 import { gastarAcao, gastarBonus } from './gastos'
 import { golpeDaArmaEspiritual } from './magia'
 import { diz, ferir, marcar, morreu, Recusa, resistir, rolarDano, sarar, tem, type Cena } from './motor'
@@ -11,7 +11,7 @@ const ALCANCE_DIVINO = 6
 
 function umAlvo(s: Cena, eu: Combatente, a: Pedido, alcance: number): Combatente {
   const alvo = s.c.combatentes[a.alvos?.[0] ?? '']
-  if (!alvo) throw new Recusa('Escolha um alvo.')
+  if (!alvo || alvo.oculto) throw new Recusa('Escolha um alvo.')
   if (distancia(eu, alvo) > alcance) throw new Recusa(`${alvo.nome} está fora do alcance.`)
   if (!ve(s.mapa, eu, alvo)) throw new Recusa(`Há algo no caminho: não dá para ver ${alvo.nome}.`)
   if (alvo.morto) throw new Recusa(morreu(alvo))
@@ -22,7 +22,7 @@ function canalizar(s: Cena, eu: Combatente, a: Pedido, gastar: () => void) {
   const { mod, cd } = eu.conjuracao!
   if (a.opcao === 'espantar') {
     const mortos = Object.values(s.c.combatentes).filter(
-      (o) => o.lado !== eu.lado && !o.morto && o.tipo === 'morto-vivo' && distancia(eu, o) <= ALCANCE_DIVINO && ve(s.mapa, eu, o),
+      (o) => o.lado !== eu.lado && ocupa(o) && o.tipo === 'morto-vivo' && distancia(eu, o) <= ALCANCE_DIVINO && ve(s.mapa, eu, o),
     )
     if (!mortos.length) throw new Recusa('Não há mortos-vivos por perto.')
     gastar()
