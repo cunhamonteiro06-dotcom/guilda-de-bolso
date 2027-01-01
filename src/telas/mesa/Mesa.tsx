@@ -4,6 +4,8 @@ import { registrar } from '../../mesa/mesa'
 import { esquecer, lembrar } from '../../mesa/recentes'
 import type { MesaAberta } from '../../mesa/tipos'
 import { useMesa } from '../../mesa/useMesa'
+import { Guia } from '../guia/Guia'
+import { lerProgresso } from '../guia/progresso'
 import { Entrar } from './Entrar'
 import { EscolherHeroi } from './EscolherHeroi'
 import { Jogador } from './Jogador'
@@ -48,11 +50,14 @@ function Recado({ titulo, texto, voltar }: { titulo: string; texto?: string; vol
 function Dentro({ mesa }: { mesa: MesaAberta }) {
   const { codigo, nome, papel, uid } = mesa
   useEffect(() => lembrar({ codigo, nome, papel }), [codigo, nome, papel])
+  const [aprendeu, setAprendeu] = useState(() => lerProgresso().pronto)
   const meu = mesa.personagens.find((p) => p.dono === uid)
   const eu = papel === 'mestre' ? 'Mestre' : meu?.nome ?? 'Alguém'
   const anotar = (l: Lancamento, pedido?: string) => registrar(codigo, eu, l, pedido)
 
   if (!mesa.completa) return <Recado titulo="Abrindo a mesa…" />
+  // Quem nunca jogou aprende antes de escolher o herói. Quem já tem um não é interrompido.
+  if (papel === 'jogador' && !meu && !aprendeu) return <Guia sair={<a className="voltar" href="#/">Início</a>} aoTerminar={() => setAprendeu(true)} />
   return (
     <PodeEsconder value={papel === 'mestre'}>
       <ProvedorDeRolagem aoRolar={(l, escondido, responde) => escondido || anotar(l, responde)}>

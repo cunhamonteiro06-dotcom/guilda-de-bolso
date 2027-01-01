@@ -71,7 +71,7 @@ function Herois({ mesa }: { mesa: MesaAberta }) {
       <h2>Heróis</h2>
       {!mesa.personagens.length && <p className="vazio">Mande o código para os jogadores. Cada herói aparece aqui assim que for escolhido.</p>}
       <ul className="fichas">{mesa.personagens.map((p) => <Resumo key={p.id} mesa={mesa} p={p} />)}</ul>
-      {semHeroi.length > 0 && <p className="explica">Escolhendo o herói: {semHeroi.map((j) => j.nome).join(', ')}.</p>}
+      {semHeroi.length > 0 && <p className="explica">Aprendendo a jogar ou escolhendo o herói: {semHeroi.map((j) => j.nome).join(', ')}.</p>}
       {mesa.personagens.length > 0 && (
         <div className="linha">
           <button onClick={() => setConfirmando('curto')}>Descanso curto</button>

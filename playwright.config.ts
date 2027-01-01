@@ -20,7 +20,7 @@ export default defineConfig({
   projects: [
     { name: 'celular', testMatch: 'inicio.spec.ts', use: { ...celular, baseURL: PUBLICADA } },
     { name: 'computador', testMatch: 'inicio.spec.ts', use: { ...computador, baseURL: PUBLICADA } },
-    { name: 'mesa', testMatch: ['mesa.spec.ts', 'historia.spec.ts'], use: { ...celular, baseURL: EMULADOR } },
+    { name: 'mesa', testMatch: ['mesa.spec.ts', 'historia.spec.ts', 'guia.spec.ts'], use: { ...celular, baseURL: EMULADOR } },
     // Troca as regras do emulador inteiro, então roda sozinho, depois dos outros.
     { name: 'regras-antigas', testMatch: 'regras-antigas.spec.ts', dependencies: ['mesa'], use: { ...celular, baseURL: EMULADOR } },
   ],

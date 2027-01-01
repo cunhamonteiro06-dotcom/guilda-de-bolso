@@ -5,6 +5,13 @@ import { armadura } from '../../../conteudo/equipamento'
 import { somarVantagens } from '../../../regras/dados'
 import { calcularFicha } from '../../../regras/ficha'
 import { useRolar } from '../Rolagem'
+import { Urna } from './Urna'
+
+/** O mestre pediu um teste ou abriu uma votação, e este jogador ainda não respondeu. */
+export function faltaResponder({ agora: { pedido, votacao }, registro, votos, uid }: MesaAberta, p: PersonagemDaMesa) {
+  return (!!pedido?.para.includes(p.id) && !registro.some((r) => r.pedido === pedido.id && r.autor === uid))
+    || (!!votacao?.aberta && !votos.some((v) => v.uid === uid && v.votacao === votacao.id))
+}
 
 /** O que o mestre está esperando deste jogador. Aparece em qualquer aba até ser respondido. */
 export function Chamados({ mesa, p, naCena }: { mesa: MesaAberta; p: PersonagemDaMesa; naCena: boolean }) {
@@ -58,21 +65,13 @@ function Votacao({ mesa }: { mesa: MesaAberta }) {
   return (
     <section className="chamado" aria-label="Votação">
       <h2>{v.pergunta}</h2>
-      <div className="urna" role="radiogroup" aria-label={v.pergunta}>
-        {v.opcoes.map((o) => {
+      <Urna
+        pergunta={v.pergunta} aberta={v.aberta} aoVotar={(id) => votar(mesa.codigo, v.id, id)}
+        opcoes={v.opcoes.map((o) => {
           const l = votos[o.id]!
-          return (
-            <button
-              key={o.id} role="radio" aria-checked={l.includes(mesa.uid)} disabled={!v.aberta} data-venceu={v.vencedora === o.id || undefined}
-              onClick={() => votar(mesa.codigo, v.id, o.id)}
-            >
-              <b>{o.texto}</b>
-              <small>{v.vencedora === o.id ? 'Foi a escolha do grupo' : l.length ? nomesDe(l, mesa.jogadores) : 'sem votos'}</small>
-              <span className="bonus">{l.length}</span>
-            </button>
-          )
+          return { id: o.id, texto: o.texto, votos: l.length, quem: nomesDe(l, mesa.jogadores), minha: l.includes(mesa.uid), venceu: v.vencedora === o.id }
         })}
-      </div>
+      />
       {v.aberta && <p className="explica">Dá para mudar o voto enquanto o mestre não encerrar.</p>}
     </section>
   )

@@ -1,0 +1,114 @@
+.guia > p {
+  font-size: 1.1875rem;
+}
+
+.guia > p + p {
+  margin-top: 0.75rem;
+}
+
+.guia h1 {
+  margin: 1rem 0;
+}
+
+.guia h1:focus {
+  outline: none;
+}
+
+.guia h1 small {
+  display: block;
+  color: var(--fraco);
+  font: 1rem var(--leitura);
+}
+
+.guia nav ol {
+  display: flex;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.guia nav li {
+  flex: 1;
+}
+
+.guia nav button {
+  width: 100%;
+}
+
+.guia nav [data-feita] {
+  border-color: var(--ferro);
+}
+
+.guia nav [aria-current] {
+  border-color: var(--claro);
+  color: var(--claro);
+}
+
+.guia .chamado [role='status'] {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.guia .chamado [role='status']:empty {
+  display: none;
+}
+
+.guia .urna button {
+  min-height: 52px;
+}
+
+.guia .palavras {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.guia .palavras div {
+  display: block;
+}
+
+.guia .palavras dt {
+  color: var(--claro);
+  font: 400 1.5rem/1.1 var(--titulo);
+}
+
+.guia .palavras dd {
+  font: inherit;
+}
+
+.ferido {
+  display: grid;
+  grid-template-columns: 7.5rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: center;
+}
+
+.ferido .palco {
+  height: 7.5rem;
+}
+
+.ferido > div {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.ferido b {
+  font: 400 1.5rem/1 var(--titulo);
+}
+
+.ferido small {
+  color: var(--fraco);
+  font-size: 0.9375rem;
+}
+
+.ferido[data-caido] .boneco {
+  rotate: 90deg;
+  translate: 0 0.75rem;
+}
+
+.guia footer {
+  margin-top: 1.5rem;
+}
+
+.guia footer .linha {
+  margin-top: 0.5rem;
+}

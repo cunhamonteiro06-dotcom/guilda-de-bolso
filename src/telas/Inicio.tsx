@@ -13,7 +13,10 @@ export function Inicio() {
         <h1>Guilda de Bolso</h1>
         <p>RPG de mesa no celular. Um de vocês conta a história, os outros vivem a aventura.</p>
         {temServidor ? <Portas /> : <p className="aviso">A mesa está sendo montada. Em breve você cria a sua e chama os amigos por aqui.</p>}
-        <a href="#/sobre">Sobre o jogo</a>
+        <nav>
+          <a href="#/guia">Como jogar</a>
+          <a href="#/sobre">Sobre o jogo</a>
+        </nav>
       </div>
     </main>
   )

@@ -133,7 +133,12 @@ a:focus-visible {
   text-transform: uppercase;
 }
 
-.inicio-texto > a,
+.inicio-texto nav {
+  display: flex;
+  gap: 1.5rem;
+}
+
+.inicio-texto nav a,
 .sobre > a {
   display: inline-flex;
   align-items: center;

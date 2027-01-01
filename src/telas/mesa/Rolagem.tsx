@@ -5,7 +5,7 @@ import { Janela } from './pecas'
 
 /** O que se pode rolar. Um ataque leva junto o dano, para rolar em seguida se acertar. */
 export type Pedido =
-  | ({ de: 'd20'; dano?: PedidoDeDados; /** id do teste pedido pelo mestre */ responde?: string } & PedidoDeD20)
+  | ({ de: 'd20'; dano?: PedidoDeDados; /** id do teste pedido pelo mestre */ responde?: string; aoRolar?: (l: Lancamento) => void } & PedidoDeD20)
   | ({ de: 'dados'; aoRolar?: (l: Lancamento) => void } & PedidoDeDados)
 
 const Contexto = createContext<(p: Pedido) => void>(() => {})
@@ -54,7 +54,7 @@ function JanelaDeRolagem({ pedido, aoRolar, aoFechar, trocar }: {
       setMostrador(String(pedido.de === 'd20' ? (vantagem === 'desvantagem' ? Math.min(...l.d20) : Math.max(...l.d20)) : l.valor))
       setGirando(false)
       aoRolar(l, escondido, pedido.de === 'd20' ? pedido.responde : undefined)
-      if (pedido.de === 'dados') pedido.aoRolar?.(l)
+      pedido.aoRolar?.(l)
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return mostrar()
     setGirando(true)

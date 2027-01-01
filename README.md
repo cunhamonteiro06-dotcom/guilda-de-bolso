@@ -2,7 +2,7 @@
 
 RPG de mesa para jogar com amigos no navegador, cada um no seu celular. Uma pessoa é o mestre, que conta a história. Feito para quem nunca jogou.
 
-**Situação:** etapa 4 de 6. Dá para criar a mesa, entrar pelo código, escolher o herói, rolar dados com todos vendo e jogar o primeiro ato da aventura, com cenas, testes e votações. O combate no mapa vem na etapa 5. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
+**Situação:** etapa 4 de 6. Dá para aprender a jogar em 5 lições com treino ([guia](https://cunhamonteiro06-dotcom.github.io/guilda-de-bolso/#/guia)), criar a mesa, entrar pelo código, escolher o herói, rolar dados com todos vendo e jogar o primeiro ato da aventura, com cenas, testes e votações. O combate no mapa vem na etapa 5. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
 
 ## Rodar no computador
 

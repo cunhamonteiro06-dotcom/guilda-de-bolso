@@ -8,6 +8,7 @@ test('link sem destino abre o início', () => {
 
 test('abre as outras telas', () => {
   expect(lerRota('#/sobre')).toEqual({ tela: 'sobre' })
+  expect(lerRota('#/guia')).toEqual({ tela: 'guia' })
   expect(lerRota('#/criar')).toEqual({ tela: 'criar' })
   expect(lerRota('#/mesa/ABCDEF')).toEqual({ tela: 'mesa', codigo: 'ABCDEF' })
   expect(lerRota('#/mesa/abcdef')).toEqual({ tela: 'mesa', codigo: 'ABCDEF' })

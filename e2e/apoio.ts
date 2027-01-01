@@ -2,13 +2,29 @@ import { expect, test as base, type Browser, type Page } from '@playwright/test'
 
 export { expect, type Page }
 
+/** Deixa o guia já feito neste aparelho, para ir direto à mesa. */
+const jaSabeJogar = () => {
+  if (location.protocol === 'about:') return // página em branco não tem armazenamento
+  localStorage.setItem('guilda-guia', JSON.stringify({ licao: null, treinadas: [], pronto: true }))
+}
+
+/** Os próximos dados, em ordem: só para quando o resultado importa. Acabou a lista, repete o último. */
+export const combinarDados = (page: Page, valores: number[]) =>
+  page.evaluate((v) => {
+    crypto.getRandomValues = ((caixa: Uint32Array) => {
+      caixa[0] = (v.length > 1 ? v.shift()! : v[0]!) - 1
+      return caixa
+    }) as typeof crypto.getRandomValues
+  }, valores)
+
 /** Abre um aparelho novo, com identidade própria, e anota qualquer erro dele. */
-export const test = base.extend<{ aparelho: (quem: string, tela?: { width: number; height: number }) => Promise<Page> }>({
+export const test = base.extend<{ aparelho: (quem: string, tela?: { width: number; height: number }, novato?: boolean) => Promise<Page> }>({
   aparelho: async ({ browser, baseURL }: { browser: Browser; baseURL?: string }, usar) => {
     const problemas: string[] = []
     const abertos: Page[] = []
-    await usar(async (quem, tela = { width: 360, height: 740 }) => {
+    await usar(async (quem, tela = { width: 360, height: 740 }, novato = false) => {
       const contexto = await browser.newContext({ baseURL, viewport: tela, reducedMotion: 'reduce', hasTouch: tela.width < 800, isMobile: tela.width < 800 })
+      if (!novato) await contexto.addInitScript(jaSabeJogar)
       const page = await contexto.newPage()
       page.on('pageerror', (e) => problemas.push(`${quem}: ${e.message}`))
       // Ficar sem sinal faz o navegador reclamar. Isso é esperado, o resto não.
