@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { desenharPaisagem } from './paisagem'
+import { desenharPaisagem } from './desenharPaisagem'
 
 const QUADROS_POR_SEGUNDO = 6
 
