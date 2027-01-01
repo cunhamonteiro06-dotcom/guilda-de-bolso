@@ -2,7 +2,7 @@
 
 RPG de mesa para jogar com amigos no navegador, cada um no seu celular. Uma pessoa é o mestre, que conta a história. Feito para quem nunca jogou.
 
-**Situação:** etapa 1 de 6. A página inicial está pronta e a mesa vem nas próximas etapas. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
+**Situação:** etapa 2 de 6. A página inicial e as regras do jogo estão prontas. A mesa ao vivo vem na etapa 3. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
 
 ## Rodar no computador
 
@@ -20,6 +20,17 @@ npm run dev
 | `npm test` | Funções do jogo |
 | `npm run test:regras` | Permissões do Firestore, no emulador |
 | `npm run build && npm run e2e` | O site pronto, em tela de celular e de computador |
+
+## Onde fica cada coisa
+
+| Pasta | O que tem |
+|---|---|
+| `src/regras/` | As regras, em funções puras: dados, ficha, combate, magias, descanso e a ação sugerida. Não conhecem tela nem rede. |
+| `src/conteudo/` | Classes, espécies, magias, equipamento, monstros e heróis prontos. |
+| `src/arte/` | O desenho das cenas, a luz e os personagens. |
+| `src/telas/` | As telas do site. |
+
+Toda ação da luta passa por `executar(combate, acao, mapa)`, em `src/regras/combate.ts`. Ela devolve o novo estado e o que aconteceu, ou o motivo de não poder.
 
 ## Publicar
 

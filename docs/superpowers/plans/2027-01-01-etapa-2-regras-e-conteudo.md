@@ -64,3 +64,11 @@
 **Files:** `src/conteudo/monstros.ts`, `src/conteudo/herois.ts`, `src/regras/partida.test.ts`.
 
 - 10 monstros, 8 heróis, e uma luta inteira simulada com semente fixa: termina, ninguém fica com PV fora dos limites, e a mesma semente repete a mesma luta.
+
+### Tarefa 6: Ação sugerida (acrescentada durante a etapa)
+
+**Files:** `src/regras/sugestao.ts`.
+
+**Interfaces:** `sugerir(combate: Combate, mapa: Mapa): Acao`. Move os monstros para o mestre e serve de dica para o jogador. As lutas simuladas usam a mesma função, então ela também mede o equilíbrio.
+
+Medida com 4 heróis prontos, 200 lutas de cada: fáceis e médias de nível 1, 100% de vitórias; mortos-vivos de nível 2 e o chefe de nível 3, 97%, com cerca de 2 quedas por luta.

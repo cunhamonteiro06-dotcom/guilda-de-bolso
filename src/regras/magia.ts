@@ -171,6 +171,7 @@ export function lancarMagia(s: Cena, eu: Combatente, a: Pedido) {
     pararConcentracao(s, eu, true)
     eu.concentracao = a.magia
   }
-  if (m.efeito.t !== 'protege' && m.efeito.t !== 'cura') desmarcar(s, eu, (x) => x.id === 'escondido' && m.efeito.t !== 'ataque', true)
+  // Magia contra alguém revela quem está escondido. No ataque isso acontece depois da rolagem, que ainda ganha a vantagem.
+  if (m.efeito.t === 'resistir' || m.efeito.t === 'certeiro') desmarcar(s, eu, (x) => x.id === 'escondido', true)
   aplicar(s, eu, m, pedido, alvos)
 }
