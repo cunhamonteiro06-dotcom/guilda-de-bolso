@@ -49,6 +49,40 @@ service cloud.firestore {
           && texto(request.resource.data.valor, 14, 14);
       }
 
+      // O andamento da história, com as dificuldades e as notas do mestre.
+      match /segredos/historia {
+        allow get: if ehMestre(codigo);
+        allow write: if ehMestre(codigo)
+          && request.resource.data.keys().hasOnly(['cena', 'vistas', 'escolhas', 'cd', 'notas'])
+          && (request.resource.data.cena == null || texto(request.resource.data.cena, 1, 40))
+          && request.resource.data.vistas is list && request.resource.data.vistas.size() <= 100
+          && request.resource.data.escolhas is map && request.resource.data.escolhas.size() <= 100
+          && (request.resource.data.cd == null || inteiro(request.resource.data.cd, 1, 40))
+          && texto(request.resource.data.notas, 0, 20000);
+      }
+
+      // O que está acontecendo agora: a cena, o teste pedido e a votação.
+      match /publico/agora {
+        allow get: if ehMembro(codigo);
+        allow write: if ehMestre(codigo)
+          && request.resource.data.keys().hasOnly(['cena', 'pedido', 'votacao'])
+          && (request.resource.data.cena == null || request.resource.data.cena is map)
+          && (request.resource.data.pedido == null || request.resource.data.pedido is map)
+          && (request.resource.data.votacao == null || request.resource.data.votacao is map);
+      }
+
+      match /votos/{uid} {
+        function votacaoAtual() {
+          return get(/databases/$(db)/documents/mesas/$(codigo)/publico/agora).data.votacao;
+        }
+        allow read: if ehMembro(codigo);
+        allow create, update: if ehJogador(codigo) && request.auth.uid == uid
+          && request.resource.data.keys().hasOnly(['votacao', 'opcao'])
+          && texto(request.resource.data.opcao, 1, 40)
+          && votacaoAtual() != null && votacaoAtual().aberta == true
+          && votacaoAtual().id == request.resource.data.votacao;
+      }
+
       match /mestres/{uid} {
         allow get: if logado() && request.auth.uid == uid;
         allow create: if logado() && request.auth.uid == uid
@@ -110,7 +144,7 @@ service cloud.firestore {
         allow list: if ehMembro(codigo) && request.query.limit <= 50;
         // Só se acrescenta. Nem quem rolou muda o resultado depois.
         allow create: if ehMembro(codigo)
-          && request.resource.data.keys().hasOnly(['autor', 'nome', 'tipo', 'titulo', 'texto', 'valor', 'd20', 'destaque', 'em'])
+          && request.resource.data.keys().hasOnly(['autor', 'nome', 'tipo', 'titulo', 'texto', 'valor', 'd20', 'destaque', 'em', 'pedido'])
           && request.resource.data.autor == request.auth.uid
           && request.resource.data.em == request.time
           && texto(request.resource.data.nome, 1, 40)
@@ -118,6 +152,7 @@ service cloud.firestore {
           && texto(request.resource.data.titulo, 1, 80)
           && texto(request.resource.data.texto, 0, 300)
           && (request.resource.data.valor == null || inteiro(request.resource.data.valor, -99, 9999))
+          && (!('pedido' in request.resource.data) || texto(request.resource.data.pedido, 1, 40))
           && request.resource.data.d20 is list && request.resource.data.d20.size() <= 4
           && (request.resource.data.destaque == null || request.resource.data.destaque in ['critico', 'falha']);
         allow delete: if ehMestre(codigo);

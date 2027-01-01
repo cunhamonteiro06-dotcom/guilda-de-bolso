@@ -7,11 +7,13 @@ import { ControleDeVida } from './ControleDeVida'
 import { Dados } from './Dados'
 import { Acoes, Poderes } from './Ficha'
 import { Grupo } from './Grupo'
+import { CenaDoJogador } from './historia/CenaDoJogador'
+import { Chamados } from './historia/Chamados'
 import { Abas, Boneco } from './pecas'
 import { Registro } from './Registro'
 
 export function Jogador({ mesa, p, anotar }: { mesa: MesaAberta; p: PersonagemDaMesa; anotar: (l: Lancamento) => void }) {
-  const [aba, setAba] = useState('acoes')
+  const [aba, setAba] = useState('cena')
   const f = calcularFicha(p)
   return (
     <main className="mesa jogo">
@@ -29,8 +31,10 @@ export function Jogador({ mesa, p, anotar }: { mesa: MesaAberta; p: PersonagemDa
         {p.pv === 0 && <p className="caido" role="status">Você caiu! Um amigo pode levantar você com cura ou poção.</p>}
       </header>
       <Abas
+        antes={<Chamados mesa={mesa} p={p} naCena={aba === 'cena'} />}
         atual={aba} aoMudar={setAba}
         abas={[
+          { id: 'cena', nome: 'Cena', conteudo: <CenaDoJogador mesa={mesa} /> },
           { id: 'acoes', nome: 'Ações', conteudo: <Acoes p={p} /> },
           { id: 'poderes', nome: f.conjuracao ? 'Magias' : 'Poderes', conteudo: <Poderes codigo={mesa.codigo} p={p} anotar={anotar} /> },
           { id: 'dados', nome: 'Dados', conteudo: <Dados /> },

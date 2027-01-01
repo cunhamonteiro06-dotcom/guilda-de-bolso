@@ -51,12 +51,14 @@ export interface Aba {
   soEstreita?: boolean
 }
 
-export function Abas({ abas, atual, aoMudar }: { abas: Aba[]; atual: string; aoMudar: (id: string) => void }) {
+/** `antes` aparece acima do conteúdo em qualquer aba. */
+export function Abas({ abas, atual, aoMudar, antes }: { abas: Aba[]; atual: string; aoMudar: (id: string) => void; antes?: ReactNode }) {
   const aba = abas.find((a) => a.id === atual) ?? abas[0]!
   return (
     <>
-      <div className="aba" role="tabpanel" id={`painel-${aba.id}`} aria-labelledby={`aba-${aba.id}`} key={aba.id}>
-        {aba.conteudo}
+      <div className="aba">
+        {antes}
+        <div role="tabpanel" id={`painel-${aba.id}`} aria-labelledby={`aba-${aba.id}`} key={aba.id}>{aba.conteudo}</div>
       </div>
       <nav className="abas" role="tablist">
         {abas.map((a) => (

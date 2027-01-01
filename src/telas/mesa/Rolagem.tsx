@@ -5,7 +5,7 @@ import { Janela } from './pecas'
 
 /** O que se pode rolar. Um ataque leva junto o dano, para rolar em seguida se acertar. */
 export type Pedido =
-  | ({ de: 'd20'; dano?: PedidoDeDados } & PedidoDeD20)
+  | ({ de: 'd20'; dano?: PedidoDeDados; /** id do teste pedido pelo mestre */ responde?: string } & PedidoDeD20)
   | ({ de: 'dados'; aoRolar?: (l: Lancamento) => void } & PedidoDeDados)
 
 const Contexto = createContext<(p: Pedido) => void>(() => {})
@@ -13,7 +13,9 @@ export const useRolar = () => useContext(Contexto)
 
 const GIRO = 650 // tempo do dado rolando, em ms
 
-export function ProvedorDeRolagem({ aoRolar, children }: { aoRolar: (l: Lancamento, escondido: boolean) => void; children: ReactNode }) {
+type AoRolar = (l: Lancamento, escondido: boolean, responde?: string) => void
+
+export function ProvedorDeRolagem({ aoRolar, children }: { aoRolar: AoRolar; children: ReactNode }) {
   const [pedido, setPedido] = useState<{ p: Pedido; n: number } | null>(null)
   const n = useRef(0)
   const abrir = (p: Pedido) => setPedido({ p, n: ++n.current })
@@ -30,7 +32,7 @@ export const PodeEsconder = createContext(false)
 
 function JanelaDeRolagem({ pedido, aoRolar, aoFechar, trocar }: {
   pedido: Pedido
-  aoRolar: (l: Lancamento, escondido: boolean) => void
+  aoRolar: AoRolar
   aoFechar: () => void
   trocar: (p: Pedido) => void
 }) {
@@ -51,7 +53,7 @@ function JanelaDeRolagem({ pedido, aoRolar, aoFechar, trocar }: {
       setResultado(l)
       setMostrador(String(pedido.de === 'd20' ? (vantagem === 'desvantagem' ? Math.min(...l.d20) : Math.max(...l.d20)) : l.valor))
       setGirando(false)
-      aoRolar(l, escondido)
+      aoRolar(l, escondido, pedido.de === 'd20' ? pedido.responde : undefined)
       if (pedido.de === 'dados') pedido.aoRolar?.(l)
     }
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return mostrar()

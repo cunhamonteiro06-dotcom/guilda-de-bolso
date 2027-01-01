@@ -1,4 +1,6 @@
-import type { Personagem } from '../regras/tipos'
+import type { IdDeLugar } from '../conteudo/aventura/lugares'
+import type { Vantagem } from '../regras/dados'
+import type { Atributo, Pericia, Personagem } from '../regras/tipos'
 import type { Lancamento } from './lancamento'
 
 export interface Jogador {
@@ -18,6 +20,54 @@ export interface Registro extends Lancamento {
   autor: string
   nome: string
   em: Date
+  /** A qual pedido do mestre esta rolagem responde. */
+  pedido?: string
+}
+
+export type Teste = { de: 'pericia'; id: Pericia } | { de: 'atributo' | 'resistencia'; id: Atributo }
+
+/** Um teste que o mestre pediu. */
+export interface Pedido {
+  id: string
+  titulo: string
+  teste: Teste
+  /** ids dos heróis chamados. */
+  para: string[]
+  /** Só vem preenchida se o mestre quis mostrar. */
+  cd: number | null
+  vantagem: Vantagem
+}
+
+export interface Votacao {
+  id: string
+  pergunta: string
+  opcoes: { id: string; texto: string }[]
+  aberta: boolean
+  vencedora: string | null
+}
+
+export interface Voto {
+  uid: string
+  votacao: string
+  opcao: string
+}
+
+/** O que todos da mesa veem acontecendo. */
+export interface Agora {
+  cena: { id: string; titulo: string; lugar: IdDeLugar; objetivo: string } | null
+  pedido: Pedido | null
+  votacao: Votacao | null
+}
+
+/** O andamento, só para o mestre. */
+export interface Historia {
+  cena: string | null
+  vistas: string[]
+  /** O que o grupo decidiu em cada votação: pergunta > opção. */
+  escolhas: Record<string, string>
+  /** A dificuldade do pedido aberto. */
+  cd: number | null
+  notas: string
 }
 
 export interface MesaAberta {
@@ -32,6 +82,11 @@ export interface MesaAberta {
   jogadores: Jogador[]
   personagens: PersonagemDaMesa[]
   registro: Registro[]
+  agora: Agora
+  votos: Voto[]
+  historia: Historia
+  /** Falso quando o banco ainda está com regras antigas: a mesa funciona, mas sem a história. */
+  temHistoria: boolean
   /** As listas já chegaram do servidor. */
   completa: boolean
 }

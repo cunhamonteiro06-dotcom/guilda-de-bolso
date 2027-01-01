@@ -1,34 +1,13 @@
-import type { Cena, Coisa, Luz } from './cena'
-import type { Folha, NomeDaVila } from './folhas'
-import { HEROIS } from '../conteudo/herois'
-import { criarHeroi } from './herois'
-import { entre, limitar, mancha, novaTela, px, recolorir, sorte, vezes, type Cor, type Ctx, type Quadro } from './pixel'
+import type { Cena, Coisa, Luz } from '../cena'
+import type { Folha, NomeDaVila } from '../folhas'
+import { entre, limitar, mancha, novaTela, px, recolorir, sorte, vezes, type Cor, type Quadro } from '../pixel'
+import { apagar, ateALinha, chaoDaMata, PEDRA, RASTEIRAS, semearMata, sortear, TERRA, trepadeira } from './comum'
 
 // A praça de Pedrafonte à noite, em volta da fogueira (o ponto 0, 0).
 
-const MATA: Cor[] = [[43, 76, 55], [52, 88, 59], [65, 103, 66]]
-const FOLHAS: Cor[] = [[74, 74, 48], [90, 82, 54], [107, 91, 58]]
-const TERRA: Cor = [142, 112, 78]
-const PEDRA: Cor = [122, 120, 114]
-
-/** Chão mais apagado e frio, para as pessoas e o fogo se destacarem. */
-function apagar([r, g, b]: Cor): Cor {
-  const m = r * 0.3 + g * 0.55 + b * 0.15
-  return [(m + (r - m) * 0.74) * 0.84 - 3, (m + (g - m) * 0.74) * 0.84, (m + (b - m) * 0.74) * 0.84 + 4]
-}
-
 const TRILHAS = [[0, 0, 4, 240], [0, 0, -88, -18], [0, 0, 92, -30], [-88, -18, -168, -66]] as const
 
-function ateATrilha(x: number, y: number) {
-  let menor = Infinity
-  for (const [x0, y0, x1, y1] of TRILHAS) {
-    const a = x1 - x0
-    const b = y1 - y0
-    const t = limitar(((x - x0) * a + (y - y0) * b) / (a * a + b * b), 0, 1)
-    menor = Math.min(menor, Math.hypot(x - x0 - a * t, (y - y0 - b * t) * 1.3))
-  }
-  return menor
-}
+const ateATrilha = (x: number, y: number) => Math.min(...TRILHAS.map((t) => ateALinha(x, y, t)))
 
 function chao(x: number, y: number): Cor {
   const grao = sorte(x, y, 5)
@@ -56,10 +35,7 @@ function chao(x: number, y: number): Cor {
     if (grao < 0.004) k *= 0.6
     return apagar(vezes(TERRA, k))
   }
-  const seco = mancha(x / 34, y / 34, 17) * 0.8 + mancha(x / 9, y / 9, 18) * 0.2 + (sorte(x, y, 6) - 0.5) * 0.16
-  const tons = seco > 0.62 ? FOLHAS : MATA
-  const t = n + (grao - 0.5) * 0.3
-  return apagar(tons[t > 0.64 ? 2 : t > 0.36 ? 1 : 0]!)
+  return chaoDaMata(x, y)
 }
 
 /** Acende as janelas: o vidro escuro vira luz de vela, a moldura fica. */
@@ -155,41 +131,16 @@ function torre(folha: Folha): Quadro {
   return { c, ox: meio, oy: A - 4 }
 }
 
-function trepadeira(g: Ctx, x: number, base: number, altura: number) {
-  for (let i = 0; i < altura; i++) {
-    const X = x + Math.sin(i * 0.23 + x) * 3
-    px(g, '#2f4a2c', X, base - i)
-    if (sorte(i, x, 3) > 0.35) px(g, sorte(i, x, 4) > 0.5 ? '#5f8a48' : '#41663a', X + (sorte(i, x, 5) - 0.5) * 7, base - i, 2)
-  }
-}
-
-const COPAS: [NomeDaVila, number][] = [
-  ['arvore', 0.56], ['jatoba', 0.66], ['samauma', 0.74], ['castanheira', 0.81], ['araucaria', 0.88], ['cajueiro', 0.94], ['ipe', 1],
-]
-const RASTEIRAS: NomeDaVila[] = ['moita', 'samambaia', 'moita', 'samambaia', 'capim', 'bromelia', 'tronco', 'rocha']
-
 function mata(folha: Folha): Coisa[] {
-  const saida: Coisa[] = []
-  const sortear = (nome: NomeDaVila, s: number) => folha[nome][Math.floor(s * folha[nome].length)]!
-  const livre = (x: number, y: number) => Math.hypot(x / 1.16, (y + 12) * 1.18) > 106 && Math.abs(x + 2) > (y > 0 ? 24 : 0)
-
-  for (let y = -330; y < 420; y += 21) {
-    for (let x = -420; x < 420; x += 25) {
-      const X = Math.round(x + sorte(x, y, 21) * 22)
-      const Y = Math.round(y + sorte(x, y, 22) * 18)
-      const s = sorte(x, y, 23)
-      if (!livre(X, Y)) continue
-      // Atrás da torre, só árvore de tronco escuro: um tronco claro parece um defeito na pedra.
-      const atrasDaTorre = Math.abs(X) < 70 && Y > -160 && Y < -50
-      const nome = atrasDaTorre ? 'arvore' : COPAS.find(([, ate]) => s < ate)![0]
-      const q = sortear(nome, sorte(x, y, 24))
-      // Nada de copa na frente da praça: só planta baixa.
-      const tampa = Y > 0 && Math.abs(X) < 130 && Y - q.oy < 62
-      const nasCasas = Y < 10 && Y > -150 && Math.abs(X) < 200 && Y > -70
-      if (!tampa && !nasCasas && sorte(x, y, 25) > 0.12) saida.push({ x: X, y: Y, quadros: [q], sombra: 13 })
-      else saida.push({ x: X, y: Y, quadros: [sortear(RASTEIRAS[Math.floor(s * RASTEIRAS.length)]!, sorte(x, y, 26))], sombra: 9 })
-    }
-  }
+  const saida = semearMata(folha, (x, y, altura) => {
+    const livre = Math.hypot(x / 1.16, (y + 12) * 1.18) > 106 && Math.abs(x + 2) > (y > 0 ? 24 : 0)
+    if (!livre) return 'nada'
+    // Nada de copa na frente da praça nem em cima das casas: só planta baixa.
+    const tampa = y > 0 && Math.abs(x) < 130 && y - altura < 62
+    if (tampa || (y < 10 && y > -70 && Math.abs(x) < 200)) return 'baixa'
+    // Atrás da torre, um tronco claro parece um defeito na pedra.
+    return Math.abs(x) < 70 && y > -160 && y < -50 ? 'escura' : 'copa'
+  })
   // moldura baixa em volta da praça
   for (let i = 0; i < 70; i++) {
     const a = (i / 70) * Math.PI * 2
@@ -197,19 +148,15 @@ function mata(folha: Folha): Coisa[] {
     const x = Math.round(Math.cos(a) * r * 1.16)
     const y = Math.round(Math.sin(a) * r * 0.84 - 8)
     if (Math.abs(x) < 26 || (y < -20 && Math.abs(x) < 150)) continue
-    saida.push({ x, y, quadros: [sortear(RASTEIRAS[i % 6]!, sorte(i, 2, 31))], sombra: 8 })
+    saida.push({ x, y, quadros: [sortear(folha, RASTEIRAS[i % 6]!, sorte(i, 2, 31))], sombra: 8 })
   }
   return saida
 }
 
-export function montarPedrafonte(folha: Folha): Cena {
+export function montarPraca(folha: Folha): Cena {
   const casa = (nome: 'cabana' | 'casa' | 'casarao', janelas: [number, number, number, number][]) => acender(folha[nome][0]!, janelas)
   const fixa = (nome: NomeDaVila, x: number, y: number, i = 0, sombra = 0): Coisa => ({ x, y, quadros: [folha[nome][i]!], sombra })
   const tocha = (x: number, y: number): Coisa => ({ x, y, quadros: folha.tocha, qps: 8 })
-  const heroi = (id: string, dir: 'baixo' | 'cima' | 'lado' | 'esq', x: number, y: number): Coisa => {
-    const { classe, visual } = HEROIS.find((h) => h.id === id)!.personagem
-    return { x, y, quadros: [criarHeroi(folha, classe, visual)[dir][0]!], sombra: 8 }
-  }
   // A pedra da torre pega menos cor que o resto, para não competir com o fogo.
   const fria = recolorir(torre(folha), (r, g, b) => [r * 0.96, g, b * 1.04])
 
@@ -232,10 +179,6 @@ export function montarPedrafonte(folha: Folha): Cena {
     tocha(36, 80),
     tocha(-30, -46),
     tocha(40, -46),
-    heroi('bento', 'lado', -27, 3),
-    heroi('iris', 'esq', 27, 4),
-    heroi('celeste', 'baixo', -14, -15),
-    heroi('cael', 'baixo', 15, -14),
   ]
   const luzes: Luz[] = [
     { x: 0, y: -6, raio: 128, forca: 1 },
@@ -246,5 +189,11 @@ export function montarPedrafonte(folha: Folha): Cena {
     { x: -150, y: 40, raio: 120, forca: 0.16, fria: true },
     { x: 170, y: 90, raio: 130, forca: 0.16, fria: true },
   ]
-  return { chao, coisas, luzes, ambiente: [52, 64, 86] }
+  return {
+    chao, coisas, luzes, ambiente: [52, 64, 86], foco: { x: 4, y: -22 },
+    vagas: [
+      { x: -27, y: 3, dir: 'lado' }, { x: 27, y: 4, dir: 'esq' }, { x: -14, y: -15, dir: 'baixo' }, { x: 15, y: -14, dir: 'baixo' },
+      { x: -18, y: 22, dir: 'cima' }, { x: 20, y: 22, dir: 'cima' },
+    ],
+  }
 }

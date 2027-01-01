@@ -1,3 +1,4 @@
+import type { Direcao } from './herois'
 import { limitar, luzSuave, novaTela, px, rgb, sorte, type Cor, type Ctx, type Quadro } from './pixel'
 
 export interface Coisa {
@@ -23,6 +24,14 @@ export interface Cena {
   coisas: Coisa[]
   luzes: Luz[]
   ambiente: Cor
+  /** Para onde a câmera olha. */
+  foco: { x: number; y: number }
+  /** Onde os heróis do grupo ficam, na ordem. */
+  vagas: { x: number; y: number; dir: Direcao }[]
+  /** Força da névoa: 1 é o normal. */
+  nevoa?: number
+  /** Dentro de construções não há vaga-lumes. */
+  dentro?: boolean
 }
 
 export interface Camera {
@@ -88,7 +97,7 @@ export function prepararCena(cena: Cena, cam: Camera): (g: Ctx, tempo: number) =
     }
 
     for (const [vel, forca, k] of [[7, 0.5, 1], [-4, 0.3, 1.35]] as const) {
-      g.globalAlpha = forca
+      g.globalAlpha = Math.min(1, forca * (cena.nevoa ?? 1))
       const x0 = -((((ox * k + tempo * vel) % 256) + 256) % 256)
       const y0 = -((((oy * k) % 256) + 256) % 256)
       for (let y = y0; y < A; y += 256) for (let x = x0; x < L; x += 256) g.drawImage(nevoa, Math.round(x), Math.round(y))
@@ -108,7 +117,7 @@ export function prepararCena(cena: Cena, cam: Camera): (g: Ctx, tempo: number) =
     g.globalCompositeOperation = 'source-over'
 
     // vaga-lumes
-    for (let i = 0; i < 18; i++) {
+    for (let i = 0; i < (cena.dentro ? 0 : 18); i++) {
       const brilho = Math.sin(tempo * 1.7 + i * 2.3)
       if (brilho < 0.2) continue
       const x = sorte(i, 1, 9) * L + Math.sin(tempo * 0.6 + i) * 9

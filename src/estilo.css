@@ -63,6 +63,14 @@ a:focus-visible {
   transition: opacity 0.6s;
 }
 
+.vista.quadro {
+  position: static;
+  z-index: auto;
+  display: block;
+  aspect-ratio: 16 / 11;
+  height: auto;
+}
+
 .vista:not([data-estado='pronta']) {
   opacity: 0;
 }

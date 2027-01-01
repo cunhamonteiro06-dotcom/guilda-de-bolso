@@ -195,6 +195,62 @@ describe('registro', () => {
   })
 })
 
+describe('história', () => {
+  const agora = (mais: Record<string, unknown> = {}) => ({
+    cena: { id: 'praca', titulo: 'A praça', lugar: 'praca', objetivo: 'Achem o sino.' },
+    pedido: null,
+    votacao: { id: 'v1', pergunta: 'Para onde?', opcoes: [{ id: 'a', texto: 'Torre' }, { id: 'b', texto: 'Mata' }], aberta: true, vencedora: null },
+    ...mais,
+  })
+  const historia = (mais: Record<string, unknown> = {}) => ({ cena: 'praca', vistas: ['praca'], escolhas: { inicio: 'a' }, cd: 12, notas: 'O coveiro mente.', ...mais })
+  const voto = (opcao = 'a', votacao = 'v1') => ({ votacao, opcao })
+
+  test('só o mestre conduz; todos da mesa acompanham', async () => {
+    await assertSucceeds(setDoc(em('mestre', 'publico', 'agora'), agora()))
+    await assertSucceeds(getDoc(em('lia', 'publico', 'agora')))
+    await assertFails(getDoc(em('estranho', 'publico', 'agora')))
+    await assertFails(getDoc(em('expulso', 'publico', 'agora')))
+    await assertFails(setDoc(em('lia', 'publico', 'agora'), agora()))
+    await assertFails(setDoc(em('mestre', 'publico', 'agora'), agora({ cd: 12 }))) // a dificuldade não escapa por engano
+    await assertFails(setDoc(em('mestre', 'publico', 'outro'), agora()))
+  })
+
+  test('o que é do mestre, nenhum jogador lê', async () => {
+    await assertSucceeds(setDoc(em('mestre', 'segredos', 'historia'), historia()))
+    await assertSucceeds(updateDoc(em('mestre', 'segredos', 'historia'), { notas: 'Nova' }))
+    await assertSucceeds(getDoc(em('mestre', 'segredos', 'historia')))
+    await assertFails(getDoc(em('lia', 'segredos', 'historia')))
+    await assertFails(setDoc(em('lia', 'segredos', 'historia'), historia()))
+    await assertFails(updateDoc(em('mestre', 'segredos', 'historia'), { notas: 'x'.repeat(20001) }))
+  })
+
+  test('cada um vota por si, e pode mudar enquanto está aberta', async () => {
+    await setDoc(em('mestre', 'publico', 'agora'), agora())
+    await assertSucceeds(setDoc(em('lia', 'votos', 'lia'), voto('a')))
+    await assertSucceeds(setDoc(em('lia', 'votos', 'lia'), voto('b')))
+    await assertFails(setDoc(em('lia', 'votos', 'rui'), voto()))
+    await assertFails(setDoc(em('estranho', 'votos', 'estranho'), voto()))
+    await assertFails(setDoc(em('expulso', 'votos', 'expulso'), voto()))
+    await assertSucceeds(getDocs(collection(por('rui'), `${MESA}/votos`)))
+    await assertFails(getDocs(collection(por('estranho'), `${MESA}/votos`)))
+  })
+
+  test('não vota em votação encerrada, trocada ou que não existe', async () => {
+    await assertFails(setDoc(em('lia', 'votos', 'lia'), voto())) // ainda não há nada
+    await setDoc(em('mestre', 'publico', 'agora'), agora({ votacao: null }))
+    await assertFails(setDoc(em('lia', 'votos', 'lia'), voto()))
+    await setDoc(em('mestre', 'publico', 'agora'), agora())
+    await assertFails(setDoc(em('lia', 'votos', 'lia'), voto('a', 'v0')))
+    await setDoc(em('mestre', 'publico', 'agora'), agora({ votacao: { ...agora().votacao, aberta: false, vencedora: 'a' } }))
+    await assertFails(setDoc(em('lia', 'votos', 'lia'), voto()))
+  })
+
+  test('a rolagem pode dizer a qual pedido responde', async () => {
+    await assertSucceeds(setDoc(em('lia', 'registro', 'p1'), lancamento('lia', { pedido: 'abc' })))
+    await assertFails(setDoc(em('lia', 'registro', 'p2'), lancamento('lia', { pedido: 'x'.repeat(41) })))
+  })
+})
+
 test('o que não tem regra continua fechado', async () => {
   await assertFails(setDoc(doc(por('mestre'), `${MESA}/qualquer/coisa`), { a: 1 }))
   await assertFails(setDoc(doc(por('mestre'), 'outra/coisa'), { a: 1 }))

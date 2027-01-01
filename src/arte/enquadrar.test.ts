@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { enquadrar } from './enquadrar'
+import { enquadrar, enquadrarQuadro } from './enquadrar'
 
 test('cada ponto do desenho ocupa um número inteiro de pixels da tela', () => {
   expect(enquadrar(390, 844)).toMatchObject({ largura: 195, altura: 422 })
@@ -17,4 +17,9 @@ test('na tela larga a praça vai para a direita, longe do texto', () => {
   const { x, largura } = enquadrar(1280, 800)
   const fogo = largura / 2 - x
   expect(fogo / largura).toBeCloseTo(0.67, 1)
+})
+
+test('a ilustração mantém o foco no meio, com pontos inteiros', () => {
+  expect(enquadrarQuadro(354, 244, { x: 4, y: -12 })).toEqual({ largura: 177, altura: 122, x: 4, y: -12 })
+  expect(enquadrarQuadro(840, 394, { x: 0, y: 0 })).toMatchObject({ largura: 280, altura: 132 })
 })

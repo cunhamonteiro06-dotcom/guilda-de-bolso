@@ -14,12 +14,15 @@ const computador = { viewport: { width: 1280, height: 800 } }
 export default defineConfig({
   testDir: 'e2e',
   fullyParallel: true,
+  timeout: 60_000, // as partidas têm vários aparelhos e demoram mais em máquina fraca
   forbidOnly: !!process.env.CI,
   use: { browserName: 'chromium' },
   projects: [
     { name: 'celular', testMatch: 'inicio.spec.ts', use: { ...celular, baseURL: PUBLICADA } },
     { name: 'computador', testMatch: 'inicio.spec.ts', use: { ...computador, baseURL: PUBLICADA } },
-    { name: 'mesa', testMatch: 'mesa.spec.ts', use: { ...celular, baseURL: EMULADOR } },
+    { name: 'mesa', testMatch: ['mesa.spec.ts', 'historia.spec.ts'], use: { ...celular, baseURL: EMULADOR } },
+    // Troca as regras do emulador inteiro, então roda sozinho, depois dos outros.
+    { name: 'regras-antigas', testMatch: 'regras-antigas.spec.ts', dependencies: ['mesa'], use: { ...celular, baseURL: EMULADOR } },
   ],
   webServer: [
     { command: servir(4173, 'dist'), url: PUBLICADA, reuseExistingServer: !process.env.CI },

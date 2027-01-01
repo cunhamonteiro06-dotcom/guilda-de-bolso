@@ -5,11 +5,12 @@ import type { MesaAberta, PersonagemDaMesa } from '../../mesa/tipos'
 import { calcularFicha } from '../../regras/ficha'
 import { ControleDeVida } from './ControleDeVida'
 import { Contador, Dados } from './Dados'
+import { Conducao } from './historia/Conducao'
 import { Abas, Boneco, Janela, Pontos } from './pecas'
 import { Registro } from './Registro'
 
 export function Mestre({ mesa }: { mesa: MesaAberta }) {
-  const [aba, setAba] = useState('herois')
+  const [aba, setAba] = useState('historia')
   return (
     <main className="mesa jogo mestre">
       <header className="topo">
@@ -19,6 +20,7 @@ export function Mestre({ mesa }: { mesa: MesaAberta }) {
       <Abas
         atual={aba} aoMudar={setAba}
         abas={[
+          { id: 'historia', nome: 'História', conteudo: <Conducao mesa={mesa} /> },
           { id: 'herois', nome: 'Heróis', conteudo: <Herois mesa={mesa} /> },
           { id: 'dados', nome: 'Dados', conteudo: <Dados /> },
           { id: 'registro', nome: 'Registro', soEstreita: true, conteudo: <section><h2>Registro</h2><Registro registro={mesa.registro} /></section> },

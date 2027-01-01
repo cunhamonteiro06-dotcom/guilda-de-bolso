@@ -1,14 +1,31 @@
 import { useEffect, useRef, useState } from 'react'
+import { LUGARES, type IdDeLugar } from '../conteudo/aventura/lugares'
+import { HEROIS } from '../conteudo/herois'
+import type { Personagem } from '../regras/tipos'
 import { prepararCena, type Camera } from './cena'
 import { ligarCinema, NOITE } from './cinema'
 import { carregarVila } from './folhas'
-import { montarPedrafonte } from './pedrafonte'
-import { enquadrar } from './enquadrar'
+import { criarHeroi } from './herois'
+import { MONTAR } from './lugares'
+import { enquadrar, enquadrarQuadro } from './enquadrar'
 import { novaTela } from './pixel'
 
 const QUADROS_POR_SEGUNDO = 18
 
-export function Vista({ descricao }: { descricao: string }) {
+type Figurante = Pick<Personagem, 'classe' | 'visual'>
+
+// Quem aparece na capa: um herói de cada classe.
+const DA_CAPA: Figurante[] = ['bento', 'iris', 'celeste', 'cael'].map((id) => HEROIS.find((h) => h.id === id)!.personagem)
+
+/** Um lugar da aventura, vivo. Como capa do site, a câmera deixa espaço para o texto. */
+export function Vista({ lugar, grupo = DA_CAPA, capa = false, descricao = LUGARES[lugar].descricao }: {
+  lugar: IdDeLugar
+  grupo?: Figurante[]
+  capa?: boolean
+  descricao?: string
+}) {
+  // Só a aparência importa: mudar a vida de alguém não pode remontar a cena.
+  const quem = JSON.stringify(grupo.map(({ classe, visual }) => ({ classe, visual })))
   const ref = useRef<HTMLCanvasElement>(null)
   const [estado, setEstado] = useState<'carregando' | 'pronta' | 'falhou'>('carregando')
 
@@ -20,8 +37,14 @@ export function Vista({ descricao }: { descricao: string }) {
     let desligar = () => {}
 
     const comecar = async () => {
-      const cena = montarPedrafonte(await carregarVila())
+      const folha = await carregarVila()
       if (!vivo) return
+      const cena = MONTAR[lugar](folha)
+      const presentes = (JSON.parse(quem) as Figurante[]).slice(0, cena.vagas.length)
+      presentes.forEach(({ classe, visual }, i) => {
+        const { x, y, dir } = cena.vagas[i]!
+        cena.coisas.push({ x, y, quadros: [criarHeroi(folha, classe, visual)[dir][0]!], sombra: 8 })
+      })
       let cinema = ligarCinema(tela)
       const [fonte, g] = novaTela(1, 1)
       let pintar = (_tempo: number) => {}
@@ -29,7 +52,8 @@ export function Vista({ descricao }: { descricao: string }) {
       let ultimo = 0
 
       const medir = () => {
-        const nova = enquadrar(tela.clientWidth, tela.clientHeight)
+        if (!vivo || !tela.clientWidth || !tela.clientHeight) return // saiu da tela enquanto carregava
+        const nova = capa ? enquadrar(tela.clientWidth, tela.clientHeight) : enquadrarQuadro(tela.clientWidth, tela.clientHeight, cena.foco)
         if (nova.largura === camera?.largura && nova.altura === camera.altura) return
         camera = nova
         fonte.width = nova.largura
@@ -76,7 +100,7 @@ export function Vista({ descricao }: { descricao: string }) {
       cancelAnimationFrame(pedido)
       desligar()
     }
-  }, [])
+  }, [lugar, quem, capa])
 
-  return <canvas ref={ref} className="vista" data-estado={estado} role="img" aria-label={descricao} />
+  return <canvas ref={ref} key={lugar} className={capa ? 'vista' : 'vista quadro'} data-estado={estado} role="img" aria-label={descricao} />
 }

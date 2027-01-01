@@ -8,9 +8,13 @@ import type { Personagem } from '../regras/tipos'
 import { gerarChave, gerarCodigo } from './codigo'
 import { ligacao, ligar } from './firebase'
 import type { Lancamento } from './lancamento'
-import type { Jogador, Mesa, PersonagemDaMesa, Registro } from './tipos'
+import type { Agora, Historia, Jogador, Mesa, MesaAberta, PersonagemDaMesa, Registro, Teste, Voto } from './tipos'
+import type { CenaDaAventura } from '../conteudo/aventura/tipos'
+import type { Vantagem } from '../regras/dados'
 
 const NO_REGISTRO = 50
+const NADA_AGORA: Agora = { cena: null, pedido: null, votacao: null }
+const SEM_HISTORIA: Historia = { cena: null, vistas: [], escolhas: {}, cd: null, notas: '' }
 /** Mensagem pronta para a tela. */
 export class Falha extends Error {}
 
@@ -71,11 +75,18 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
   let jogadores: Jogador[] | undefined
   let personagens: PersonagemDaMesa[] | undefined
   let registro: Registro[] | undefined
+  let agora: Agora | undefined
+  let votos: Voto[] = []
+  let historia = SEM_HISTORIA
+  let temHistoria = true
   let erro: string | undefined
 
   const fechar = () => {
     for (const p of daMesa.splice(0)) p()
-    jogadores = personagens = registro = undefined
+    jogadores = personagens = registro = agora = undefined
+    votos = []
+    historia = SEM_HISTORIA
+    temHistoria = true
     erro = undefined
   }
 
@@ -97,7 +108,8 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
       aoMudar({
         estado: 'dentro', codigo, uid, papel: mestre ? 'mestre' : 'jogador', ...dados, chave,
         jogadores: jogadores ?? [], personagens: personagens ?? [], registro: registro ?? [],
-        completa: !!(jogadores && personagens && registro),
+        agora: agora ?? NADA_AGORA, votos, historia, temHistoria,
+        completa: !!(jogadores && personagens && registro && agora),
       })
     }
 
@@ -109,8 +121,25 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
       setTimeout(publicar, 500)
     }
 
+    // As regras do banco são coladas à mão no Firebase. Se ainda forem as antigas, a mesa segue sem a história.
+    const semRegras = (e: FirestoreError) => {
+      if (!semPermissao(e)) return falhou(e)
+      temHistoria = false
+      agora = NADA_AGORA
+      publicar()
+    }
+
     const abrir = () => {
       daMesa.push(
+        onSnapshot(em(db, codigo, 'publico', 'agora'), (s) => {
+          // Sem documento, a história ainda não começou. Se for só o aparelho atrasado, o servidor corrige em seguida.
+          agora = s.exists() ? (s.data() as Agora) : NADA_AGORA
+          publicar()
+        }, semRegras),
+        onSnapshot(collection(db, 'mesas', codigo, 'votos'), (s) => {
+          votos = s.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<Voto, 'uid'>) }))
+          publicar()
+        }, semRegras),
         onSnapshot(collection(db, 'mesas', codigo, 'jogadores'), (s) => {
           jogadores = s.docs.map((d) => ({ uid: d.id, ...(d.data() as Omit<Jogador, 'uid'>) })).sort((a, b) => a.nome.localeCompare(b.nome))
           publicar()
@@ -128,6 +157,10 @@ export function acompanhar(codigo: string, aoMudar: (m: Mesa) => void): () => vo
         }, falhou),
       )
       if (mestre) {
+        daMesa.push(onSnapshot(em(db, codigo, 'segredos', 'historia'), (s) => {
+          historia = s.exists() ? (s.data() as Historia) : SEM_HISTORIA
+          publicar()
+        }, semRegras))
         getDoc(em(db, codigo, 'segredos', 'chave')).then((d) => {
           chave = d.data()?.valor ?? null
           publicar()
@@ -190,8 +223,9 @@ export async function escolherHeroi(codigo: string, p: Personagem): Promise<void
 export const mudarHeroi = (codigo: string, id: string, mudanca: Partial<Pick<Personagem, 'espacos' | 'usos' | 'pocoes' | 'pv' | 'historia'>>) =>
   gravar((db) => updateDoc(em(db, codigo, 'personagens', id), mudanca))
 
-export const registrar = (codigo: string, nome: string, l: Lancamento) =>
-  gravar((db, uid) => addDoc(collection(db, 'mesas', codigo, 'registro'), { ...l, autor: uid, nome, em: serverTimestamp() }))
+/** `pedido` diz a qual teste pedido pelo mestre a rolagem responde. */
+export const registrar = (codigo: string, nome: string, l: Lancamento, pedido?: string) =>
+  gravar((db, uid) => addDoc(collection(db, 'mesas', codigo, 'registro'), { ...l, autor: uid, nome, em: serverTimestamp(), ...(pedido && { pedido }) }))
 
 const avisar = (codigo: string, titulo: string) => registrar(codigo, 'Mestre', { tipo: 'aviso', titulo, texto: '', valor: null, d20: [], destaque: null })
 
@@ -217,3 +251,58 @@ export const entregar = (codigo: string, id: string, dono: string | null) => gra
 export const apagarHeroi = (codigo: string, id: string) => gravar((db) => deleteDoc(em(db, codigo, 'personagens', id)))
 export const remover = (codigo: string, uid: string, removido: boolean) => gravar((db) => updateDoc(em(db, codigo, 'jogadores', uid), { removido }))
 export const trancar = (codigo: string, trancada: boolean) => gravar((db) => updateDoc(raiz(db, codigo), { trancada }))
+
+// ---------- História (só o mestre) ----------
+
+const novoId = () => gerarCodigo() + gerarCodigo()
+
+/**
+ * Muda o que todos veem e o que só o mestre vê, na mesma gravação. Do lado secreto grava só o que
+ * mudou: trocar de cena não pode desfazer uma nota escrita neste instante em outro aparelho.
+ */
+function conduzir({ codigo, agora, historia }: MesaAberta, publico: Partial<Agora> | null, secreto: Partial<Historia> = {}) {
+  gravar((db) => {
+    const lote = writeBatch(db)
+    const segredo = em(db, codigo, 'segredos', 'historia')
+    if (publico) lote.set(em(db, codigo, 'publico', 'agora'), { ...agora, ...publico })
+    if (historia === SEM_HISTORIA) lote.set(segredo, { ...SEM_HISTORIA, ...secreto })
+    else lote.update(segredo, secreto)
+    return lote.commit()
+  })
+}
+
+/** Leva o grupo a uma cena. O que estava aberto na anterior se encerra. */
+export function irParaCena(mesa: MesaAberta, { id, titulo, lugar, objetivo }: Pick<CenaDaAventura, 'id' | 'titulo' | 'lugar' | 'objetivo'>) {
+  conduzir(mesa, { cena: { id, titulo, lugar, objetivo }, pedido: null, votacao: null }, { cena: id, vistas: [...new Set([...mesa.historia.vistas, id])], cd: null })
+  avisar(mesa.codigo, titulo)
+}
+
+export interface NovoPedido {
+  titulo: string
+  teste: Teste
+  para: string[]
+  cd: number
+  mostrarCd: boolean
+  vantagem: Vantagem
+}
+
+export const pedirTeste = (mesa: MesaAberta, { cd, mostrarCd, ...p }: NovoPedido) =>
+  conduzir(mesa, { pedido: { id: novoId(), ...p, cd: mostrarCd ? cd : null } }, { cd })
+
+export const encerrarPedido = (mesa: MesaAberta) => conduzir(mesa, { pedido: null }, { cd: null })
+
+export const abrirVotacao = (mesa: MesaAberta, pergunta: string, opcoes: { id: string; texto: string }[]) =>
+  conduzir(mesa, { votacao: { id: novoId(), pergunta, opcoes: opcoes.map(({ id, texto }) => ({ id, texto })), aberta: true, vencedora: null } })
+
+export function decidirVotacao(mesa: MesaAberta, vencedora: string) {
+  const v = mesa.agora.votacao!
+  const cena = mesa.historia.cena
+  conduzir(mesa, { votacao: { ...v, aberta: false, vencedora } }, cena ? { escolhas: { ...mesa.historia.escolhas, [cena]: vencedora } } : {})
+  avisar(mesa.codigo, `O grupo decidiu: ${v.opcoes.find((o) => o.id === vencedora)!.texto}`)
+}
+
+export const tirarVotacao = (mesa: MesaAberta) => conduzir(mesa, { votacao: null })
+
+export const salvarNotas = (mesa: MesaAberta, notas: string) => conduzir(mesa, null, { notas })
+
+export const votar = (codigo: string, votacao: string, opcao: string) => gravar((db, uid) => setDoc(em(db, codigo, 'votos', uid), { votacao, opcao }))

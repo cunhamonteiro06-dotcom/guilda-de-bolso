@@ -1,59 +1,9 @@
-import { expect, test as base, type Browser, type Page } from '@playwright/test'
-
-/** Abre um aparelho novo, com identidade própria, e anota qualquer erro dele. */
-const test = base.extend<{ aparelho: (quem: string, tela?: { width: number; height: number }) => Promise<Page> }>({
-  aparelho: async ({ browser, baseURL }: { browser: Browser; baseURL?: string }, usar) => {
-    const problemas: string[] = []
-    const abertos: Page[] = []
-    await usar(async (quem, tela = { width: 360, height: 740 }) => {
-      const contexto = await browser.newContext({ baseURL, viewport: tela, reducedMotion: 'reduce', hasTouch: tela.width < 800, isMobile: tela.width < 800 })
-      const page = await contexto.newPage()
-      page.on('pageerror', (e) => problemas.push(`${quem}: ${e.message}`))
-      // Ficar sem sinal faz o navegador reclamar. Isso é esperado, o resto não.
-      page.on('console', (m) => m.type() === 'error' && !m.text().includes('ERR_INTERNET_DISCONNECTED') && problemas.push(`${quem}: ${m.text()}`))
-      abertos.push(page)
-      return page
-    })
-    for (const p of abertos) await p.context().close()
-    expect(problemas).toEqual([])
-  },
-})
-
-const sobraLateral = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)
-const aba = (page: Page, nome: string) => page.getByRole('tab', { name: nome, exact: true }).click()
-const registro = (page: Page) => page.getByRole('list', { name: 'Registro da mesa' }).filter({ visible: true })
-const vida = (page: Page, nome: string) => page.getByRole('group', { name: `Vida de ${nome}` })
-
-async function criarMesa(mestre: Page, nome = 'Quinta à noite') {
-  await mestre.goto('./')
-  await mestre.getByRole('link', { name: 'Criar uma mesa' }).click()
-  await mestre.getByLabel('Nome da mesa').fill(nome)
-  await mestre.getByRole('button', { name: 'Criar mesa' }).click()
-  await expect(mestre.getByRole('heading', { name: nome })).toBeVisible()
-  return (await mestre.getByLabel('Código da mesa').innerText()).trim()
-}
-
-async function sentar(page: Page, codigo: string, nome: string, heroi?: string) {
-  await page.goto(`./#/mesa/${codigo}`)
-  await page.getByLabel('Seu nome').fill(nome)
-  await page.getByRole('button', { name: 'Sentar à mesa' }).click()
-  await expect(page.getByRole('heading', { name: 'Quem você vai ser?' })).toBeVisible()
-  if (!heroi) return
-  await page.getByRole('button', { name: new RegExp(heroi) }).click()
-  await page.getByRole('button', { name: /^Jogar com/ }).click()
-  await expect(page.getByRole('heading', { name: new RegExp(heroi), level: 1 })).toBeVisible()
-}
-
-async function rolar(page: Page) {
-  const janela = page.getByRole('dialog')
-  await janela.getByRole('button', { name: 'Rolar', exact: true }).click()
-  await expect(janela.getByRole('status')).toBeVisible()
-  return Number(/(\d+)$/.exec((await janela.getByRole('status').locator('span').innerText()).trim())![1])
-}
+import { aba, criarMesa, expect, registro, rolar, sentar, sobraLateral, test, vida } from './apoio'
 
 test('uma mesa com mestre e três jogadores, tudo ao vivo', async ({ aparelho }) => {
   const mestre = await aparelho('mestre', { width: 1280, height: 800 })
   const codigo = await criarMesa(mestre)
+  await aba(mestre, 'Heróis')
   expect(codigo).toMatch(/^[A-Z]{6}$/)
 
   // Lia digita o código na página inicial, de qualquer jeito.
@@ -74,6 +24,7 @@ test('uma mesa com mestre e três jogadores, tudo ao vivo', async ({ aparelho })
   for (const nome of ['Bento Ferraz', 'Nina Pé-Leve', 'Íris Luarana']) await expect(mestre.getByText(nome, { exact: true })).toBeVisible()
 
   // Uma rolagem aparece para todos, com a conta.
+  await aba(lia, 'Ações')
   await lia.getByRole('button', { name: /Atletismo/ }).click()
   const total = await rolar(lia)
   await lia.getByRole('button', { name: 'Pronto' }).click()
@@ -113,6 +64,7 @@ test('uma mesa com mestre e três jogadores, tudo ao vivo', async ({ aparelho })
 
   // Todos recarregam a página e continuam no mesmo lugar.
   await Promise.all([mestre.reload(), lia.reload()])
+  await aba(mestre, 'Heróis')
   await expect(vida(lia, 'Bento Ferraz').getByRole('meter')).toHaveText('0 de 12')
   await expect(registro(mestre)).not.toContainText('Dado de 20')
 
@@ -132,6 +84,7 @@ test('uma mesa com mestre e três jogadores, tudo ao vivo', async ({ aparelho })
 test('magias, habilidades e poções gastam e aparecem na mesa', async ({ aparelho }) => {
   const mestre = await aparelho('mestre', { width: 1280, height: 800 })
   const codigo = await criarMesa(mestre)
+  await aba(mestre, 'Heróis')
   const duda = await aparelho('duda')
   await sentar(duda, codigo, 'Duda', 'Íris')
   await aba(duda, 'Magias')
@@ -162,6 +115,7 @@ test('magias, habilidades e poções gastam e aparecem na mesa', async ({ aparel
 test('monta o próprio herói em três escolhas', async ({ aparelho }) => {
   const mestre = await aparelho('mestre', { width: 1280, height: 800 })
   const codigo = await criarMesa(mestre)
+  await aba(mestre, 'Heróis')
   const zeca = await aparelho('zeca')
   await sentar(zeca, codigo, 'Zeca')
   await zeca.getByRole('button', { name: 'Montar o meu herói' }).click()
@@ -180,6 +134,7 @@ test('monta o próprio herói em três escolhas', async ({ aparelho }) => {
 test('trocar de celular: o mestre entrega o herói, e a chave devolve a mesa', async ({ aparelho }) => {
   const mestre = await aparelho('mestre')
   const codigo = await criarMesa(mestre)
+  await aba(mestre, 'Heróis')
   const lia = await aparelho('lia')
   await sentar(lia, codigo, 'Lia', 'Dora')
 
@@ -200,14 +155,17 @@ test('trocar de celular: o mestre entrega o herói, e a chave devolve a mesa', a
   await expect(outro.getByRole('alert')).toHaveText('A chave tem 12 letras, em 3 grupos de 4.')
   await outro.getByLabel('Chave do mestre').fill(chave.toLowerCase())
   await outro.getByRole('button', { name: 'Voltar como mestre' }).click()
+  await aba(outro, 'Heróis')
   await expect(vida(outro, 'Dora Pedrabrava')).toBeVisible()
 })
 
 test('sem sinal, o toque fica guardado e chega à mesa quando a pessoa volta', async ({ aparelho }) => {
   const mestre = await aparelho('mestre', { width: 1280, height: 800 })
   const codigo = await criarMesa(mestre)
+  await aba(mestre, 'Heróis')
   const lia = await aparelho('lia')
   await sentar(lia, codigo, 'Lia', 'Bento')
+  await expect(vida(mestre, 'Bento Ferraz').getByRole('meter')).toHaveText('12 de 12')
   await lia.context().setOffline(true)
   await vida(lia, 'Bento Ferraz').getByRole('button', { name: 'Perder 5 de vida' }).click()
   await expect(vida(lia, 'Bento Ferraz').getByRole('meter')).toHaveText('7 de 12')
@@ -221,9 +179,22 @@ test('sem sinal, o toque fica guardado e chega à mesa quando a pessoa volta', a
   await expect(vida(mestre, 'Bento Ferraz').getByRole('meter')).toHaveText('7 de 12')
 })
 
+test('recarregar antes de a história começar não prende ninguém', async ({ aparelho }) => {
+  const mestre = await aparelho('mestre', { width: 1280, height: 800 })
+  const codigo = await criarMesa(mestre)
+  const lia = await aparelho('lia')
+  await sentar(lia, codigo, 'Lia', 'Bento')
+  for (let i = 0; i < 2; i++) {
+    await Promise.all([mestre.reload(), lia.reload()])
+    await expect(mestre.getByRole('button', { name: 'Começar a aventura' })).toBeVisible()
+    await expect(lia.getByText('O mestre ainda não começou a história')).toBeVisible()
+  }
+})
+
 test('remover, trancar e código errado explicam o que houve', async ({ aparelho }) => {
   const mestre = await aparelho('mestre')
   const codigo = await criarMesa(mestre)
+  await aba(mestre, 'Heróis')
   const rui = await aparelho('rui')
   await sentar(rui, codigo, 'Rui', 'Cael')
   await aba(mestre, 'Mesa')

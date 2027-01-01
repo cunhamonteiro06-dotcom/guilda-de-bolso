@@ -50,12 +50,12 @@ function Dentro({ mesa }: { mesa: MesaAberta }) {
   useEffect(() => lembrar({ codigo, nome, papel }), [codigo, nome, papel])
   const meu = mesa.personagens.find((p) => p.dono === uid)
   const eu = papel === 'mestre' ? 'Mestre' : meu?.nome ?? 'Alguém'
-  const anotar = (l: Lancamento) => registrar(codigo, eu, l)
+  const anotar = (l: Lancamento, pedido?: string) => registrar(codigo, eu, l, pedido)
 
   if (!mesa.completa) return <Recado titulo="Abrindo a mesa…" />
   return (
     <PodeEsconder value={papel === 'mestre'}>
-      <ProvedorDeRolagem aoRolar={(l, escondido) => escondido || anotar(l)}>
+      <ProvedorDeRolagem aoRolar={(l, escondido, responde) => escondido || anotar(l, responde)}>
         {papel === 'mestre' ? <Mestre mesa={mesa} /> : meu ? <Jogador mesa={mesa} p={meu} anotar={anotar} /> : <EscolherHeroi mesa={mesa} />}
         <Falhas />
       </ProvedorDeRolagem>

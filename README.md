@@ -2,7 +2,7 @@
 
 RPG de mesa para jogar com amigos no navegador, cada um no seu celular. Uma pessoa é o mestre, que conta a história. Feito para quem nunca jogou.
 
-**Situação:** etapa 3 de 6. Dá para criar a mesa, entrar pelo código, escolher o herói, usar a ficha e rolar dados com todos vendo na hora. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
+**Situação:** etapa 4 de 6. Dá para criar a mesa, entrar pelo código, escolher o herói, rolar dados com todos vendo e jogar o primeiro ato da aventura, com cenas, testes e votações. O combate no mapa vem na etapa 5. O desenho completo está em [`docs/superpowers/specs`](docs/superpowers/specs/2026-12-31-guilda-de-bolso-design.md).
 
 ## Rodar no computador
 
@@ -28,6 +28,7 @@ npm run dev:mesa   # com a mesa, usando os emuladores do Firebase
 |---|---|
 | `src/regras/` | As regras, em funções puras: dados, ficha, combate, magias, descanso e a ação sugerida. Não conhecem tela nem rede. |
 | `src/conteudo/` | Classes, espécies, magias, equipamento, monstros e heróis prontos. |
+| `src/conteudo/aventura/` | O roteiro de "O Sino de Pedrafonte". Para criar uma cena, basta acrescentar um item: os testes conferem se os caminhos fecham. |
 | `src/arte/` | O desenho das cenas, a luz e os personagens. |
 | `src/mesa/` | A mesa ao vivo. É o único lugar que fala com o Firebase. |
 | `src/telas/` | As telas do site. |
