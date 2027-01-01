@@ -14,7 +14,7 @@ let pedido: Promise<Ligacao> | undefined
 export function ligar(): Promise<Ligacao> {
   pedido ??= (async () => {
     const novo = getApps().length === 0
-    const app = novo ? initializeApp(firebaseConfig ?? { projectId: 'demo-guilda', apiKey: 'emulador' }) : getApps()[0]!
+    const app = novo ? initializeApp(firebaseConfig!) : getApps()[0]!
     const auth = getAuth(app)
     const db = getFirestore(app)
     if (EMULADOR && novo) {
