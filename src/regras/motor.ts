@@ -34,9 +34,10 @@ export const diz = (s: Cena, e: Evento) => void s.ev.push(e)
 
 export function marcar(s: Cena, alvo: Combatente, m: Marca) {
   if (alvo.morto || alvo.imuneACondicao.includes(m.id as never)) return
-  alvo.marcas = [...alvo.marcas.filter((x) => x.id !== m.id || (x.de !== m.de && x.concentracao)), m]
+  alvo.marcas = [...alvo.marcas.filter((x) => x.id !== m.id), m]
   const nome = NOME_DA_MARCA[m.id]
   if (nome) diz(s, { t: 'marca', alvo: alvo.id, texto: `${alvo.nome} ${nome[0]}.` })
+  if (m.id === 'paralisado' || m.id === 'incapacitado' || m.id === 'inconsciente') pararConcentracao(s, alvo)
 }
 
 export function desmarcar(s: Cena, alvo: Combatente, sai: (m: Marca) => boolean, calado = false) {
@@ -71,12 +72,14 @@ export function resistir(s: Cena, quem: Combatente, atributo: Atributo, cd: numb
   const v = somarVantagens(
     atributo === 'des' && tem(quem, 'contido') ? 'desvantagem' : 'normal',
     atributo === 'des' && tem(quem, 'esquiva') ? 'vantagem' : 'normal',
+    tem(quem, 'inspirado') ? 'vantagem' : 'normal',
     contra === 'medo' && quem.tracos.includes('coragem') ? 'vantagem' : 'normal',
     contra === 'veneno' && quem.tracos.includes('resistencia-ana') ? 'vantagem' : 'normal',
   )
   const { valor, dados } = d20De(s, quem, v)
   const bonus = quem.salvaguardas[atributo] + bencao(s, quem)
   const passou = valor + bonus >= cd
+  desmarcar(s, quem, (m) => m.id === 'inspirado', true)
   diz(s, { t: 'teste', alvo: quem.id, d20: dados, acertou: passou, texto: `${quem.nome} resiste com ${NOME_DO_ATRIBUTO[atributo]}: ${contar(valor, bonus)}, ${passou ? 'conseguiu' : 'falhou'}.` })
   return passou
 }
@@ -91,6 +94,7 @@ export function motivosDoAtaque(c: Combate, autor: Combatente, alvo: Combatente,
 
   if (tem(autor, 'escondido')) boa('atacante escondido')
   if (tem(autor, 'mira')) boa('mira firme')
+  if (tem(autor, 'inspirado')) boa('inspiração')
   if (tem(autor, 'caido')) ruim('atacante no chão')
   if (tem(autor, 'envenenado')) ruim('atacante envenenado')
   if (tem(autor, 'amedrontado')) ruim('atacante com medo')
@@ -125,16 +129,16 @@ export function rolarAcerto(s: Cena, autor: Combatente, alvo: Combatente, a: Pic
     t: 'ataque', autor: autor.id, alvo: alvo.id, d20: dados, acertou, critico,
     texto: `${autor.nome} ataca ${alvo.nome} com ${a.nome}: ${contar(valor, bonus)}, ${critico ? 'crítico!' : acertou ? 'acertou!' : 'errou.'}`,
   })
-  desmarcar(s, autor, (m) => m.id === 'escondido' || m.id === 'mira', true)
+  desmarcar(s, autor, (m) => m.id === 'escondido' || m.id === 'mira' || m.id === 'inspirado', true)
   desmarcar(s, alvo, (m) => m.id === 'guiado', true)
   return { acertou, critico, vantagem }
 }
 
-export function pararConcentracao(s: Cena, quem: Combatente) {
+export function pararConcentracao(s: Cena, quem: Combatente, calado = false) {
   if (!quem.concentracao) return
   quem.concentracao = undefined
   for (const o of Object.values(s.c.combatentes)) desmarcar(s, o, (m) => !!m.concentracao && m.de === quem.id)
-  diz(s, { t: 'marca', alvo: quem.id, texto: `${quem.nome} perdeu a concentração.` })
+  if (!calado) diz(s, { t: 'marca', alvo: quem.id, texto: `${quem.nome} perdeu a concentração.` })
 }
 
 const NOME_DO_DANO: Record<TipoDeDano, string> = {

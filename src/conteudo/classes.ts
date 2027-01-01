@@ -101,7 +101,7 @@ export interface DadosDaEspecie {
 export const ESPECIES: Record<Especie, DadosDaEspecie> = {
   humano: {
     nome: 'Humano',
-    resumo: 'Aprende de tudo um pouco e, uma vez por dia, rola de novo um dado ruim.',
+    resumo: 'Aprende de tudo um pouco e, uma vez por dia, rola com vantagem quando quiser.',
     pericias: ['persuasao'],
     pvPorNivel: 0,
     habilidades: ['inspiracao'],

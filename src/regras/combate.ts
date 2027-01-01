@@ -3,6 +3,7 @@ import type { Acao, Combate, Combatente, Mapa, Ponto, Resultado, Traco, Turno } 
 import { rolarD20, sortear as sorteioReal, type Sorteio } from './dados'
 import { caminhos, chaveDoPonto, distancia, metros, ocupa, ve } from './espaco'
 import { calcularFicha } from './ficha'
+import { gastarAcao, gastarBonus } from './gastos'
 import { lancarMagia } from './magia'
 import { usarHabilidade } from './poderes'
 import {
@@ -71,16 +72,6 @@ const buscar = (s: Cena, id: string) => {
   return c
 }
 
-export function gastarAcao(s: Cena) {
-  if (!s.c.turno.acao) throw new Recusa('Você já usou sua ação neste turno.')
-  s.c.turno.acao = false
-}
-
-export function gastarBonus(s: Cena) {
-  if (!s.c.turno.bonus) throw new Recusa('Você já usou sua ação bônus neste turno.')
-  s.c.turno.bonus = false
-}
-
 function gastarAcaoOuBonus(s: Cena, eu: Combatente, bonus?: boolean) {
   if (!bonus) return gastarAcao(s)
   if (!eu.habilidades.includes('acao-ardilosa')) throw new Recusa(`${eu.nome} ainda não tem Ação ardilosa.`)
@@ -134,6 +125,7 @@ function atacar(s: Cena, eu: Combatente, idDoAlvo: string, idDoAtaque: string) {
   ferir(s, alvo, partes, critico)
   if (alvo.morto || alvo.pv === 0) return
   if (a.aoAcertar === 'derruba' && !tem(alvo, 'caido')) marcar(s, alvo, { id: 'caido', de: eu.id })
+  // A garra não afeta elfos nem mortos-vivos: os mesmos que não dormem.
   if (a.aoAcertar === 'paralisa' && !alvo.tracos.includes('nao-dorme') && !resistir(s, alvo, 'con', 10)) {
     marcar(s, alvo, { id: 'paralisado', de: eu.id, prazo: { quem: alvo.id, momento: 'fim', faltam: 1 } })
   }
@@ -195,7 +187,10 @@ function passar(s: Cena, eu: Combatente) {
     if (!m.repete || eu.morto) continue
     const passou = resistir(s, eu, m.repete.atributo, m.repete.cd)
     if (passou || m.repete.vira) desmarcar(s, eu, (x) => x === m, !passou)
-    if (!passou && m.repete.vira) marcar(s, eu, { ...m, id: m.repete.vira, repete: undefined })
+    if (!passou && m.repete.vira) {
+      marcar(s, eu, { ...m, id: m.repete.vira, repete: undefined })
+      if (m.repete.vira === 'inconsciente') marcar(s, eu, { id: 'caido' })
+    }
   }
   vencerPrazos(s, eu.id, 'fim')
   conferirFim(s)
@@ -233,7 +228,9 @@ export function executar(combate: Combate, acao: Acao, mapa: Mapa, sortear: Sort
     if (s.c.fim) throw new Recusa('A luta já acabou.')
     const eu = buscar(s, acao.autor)
     if (doTurno(s) !== eu) throw new Recusa(`Ainda não é a vez de ${eu.nome}.`)
-    if (acao.t !== 'passar' && acao.t !== 'morte' && indefeso(eu)) throw new Recusa(`${eu.nome} não consegue agir agora.`)
+    // Quem está só atordoado não age, mas ainda anda: é assim que o morto-vivo espantado foge.
+    const sePode = acao.t === 'passar' || acao.t === 'morte' || (acao.t === 'mover' && !tem(eu, 'paralisado', 'inconsciente') && eu.pv > 0)
+    if (!sePode && indefeso(eu)) throw new Recusa(`${eu.nome} não consegue agir agora.`)
 
     switch (acao.t) {
       case 'mover': mover(s, eu, acao.para); break

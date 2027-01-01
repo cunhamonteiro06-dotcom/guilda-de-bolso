@@ -30,7 +30,7 @@ export const HABILIDADES = {
     nome: 'Recuperação arcana', resumo: 'Uma vez por dia, recupera espaços de magia no descanso curto.', tempo: 'descanso', usos: () => 1,
   },
   'truque-potente': { nome: 'Truque potente', resumo: 'Seus truques de dano causam metade mesmo quando erram.' },
-  inspiracao: { nome: 'Inspiração', resumo: 'Rola de novo um d20 e fica com o novo valor.', tempo: 'livre', usos: () => 1 },
+  inspiracao: { nome: 'Inspiração', resumo: 'Uma vez por dia, a próxima rolagem tem vantagem.', tempo: 'livre', usos: () => 1 },
   'visao-no-escuro': { nome: 'Visão no escuro', resumo: 'Enxerga no escuro até 18 metros.' },
   'nao-dorme': { nome: 'Transe élfico', resumo: 'Magias não fazem você dormir.' },
   'resistencia-ana': { nome: 'Resistência anã', resumo: 'Metade do dano de veneno e vantagem para resistir a ele.' },

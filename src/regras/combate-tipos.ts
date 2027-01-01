@@ -17,7 +17,7 @@ export type Condicao =
   | 'caido' | 'amedrontado' | 'contido' | 'envenenado' | 'paralisado' | 'incapacitado' | 'inconsciente' | 'escondido'
 
 export type EfeitoDeMagia =
-  | 'bencao' | 'escudo-da-fe' | 'armadura-arcana' | 'auxilio' | 'orientacao' | 'guiado' | 'lento' | 'esquiva' | 'mira' | 'arma-espiritual'
+  | 'bencao' | 'escudo-da-fe' | 'armadura-arcana' | 'auxilio' | 'orientacao' | 'guiado' | 'lento' | 'esquiva' | 'mira' | 'inspirado' | 'arma-espiritual'
 
 /** Uma condição ou um efeito em cima de alguém. */
 export interface Marca {
